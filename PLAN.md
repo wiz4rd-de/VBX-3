@@ -19,7 +19,7 @@ Order of KICKOFF step 1. "Owner" names the work stream that does it (see 3).
 | 8 | Track Write and Track Play | 7.7 to 7.9, E-12 to E-16 | AC-R-TR-*, TW-*, TP-*, LED-* (Track modes), AC-E-14.1, 15.1 | Seq | done |
 | 9 | MIDI and host sync, outputs | 7.11, R-CLK-2, R-CLK-3, R-RUN-3 (MIDI part), R-OUT-1, R-OUT-2 (bus values), R-OUT-4, E-20, E-21, E-25 | AC-R-MIDI-*, AC-R-CLK-2.*, 3.*, AC-R-RUN-3.1, AC-R-OUT-1.1, 2.1, 4.1, AC-E-20.1, 21.1, AC-F-10.1 | Seq (R-CLK-2/3), MIDI/IO | done |
 | 10 | State load effects and Memory Reset | R-STATE-2 (Stop, cancel-release, CPU Gate off), F-9, F-11, E-23 | AC-R-STATE-2.1 (rest), AC-F-9.1, 9.2, AC-F-11.1 | Core + Seq | done |
-| 11 | Panel editor | 5, 11, R-KEY-2 (editor side), N-7, F-1 to F-8 flows | AC-R-GEN-1.1, AC-N-7.1, 7.2, 7.3, AC-F-1.1 to 8.1 | Panel | planned |
+| 11 | Panel editor | 5, 11, R-KEY-2 (editor side), N-7, F-1 to F-8 flows | AC-R-GEN-1.1, AC-N-7.1, 7.2, 7.3, AC-F-1.1 to 8.1 | Panel | done |
 | 12 | Hardening | N-1 to N-5, N-10, N-12; demo.wav; README; REPORT | AC-N-2.1, 3.1, 5.1 (re-verify), sanitizer run, Standalone check | Hardening | planned |
 
 ## 2. Architecture
@@ -183,12 +183,17 @@ without `VTB3Memory` only parameters load; otherwise parameters go to the APVTS 
 
 ### 2h. Panel editor (slice 11)
 
-`source/editor/`: `PanelEditor` (AudioProcessorEditor, base 1200 x 584, aspect-locked 50..200 %),
-`PanelLayout` (positions), `KnobControl`, `RotaryControl`, `SwitchControl`, `KeyButton`, `LedView`,
-`ContextMenu`/`AboutOverlay`/`ResetOverlay`, `KeyMap` (5.2 table). Controls never take focus; the
-editor forwards pointer and key transitions to `processor.getPanelInput()`, uses an injectable
-key-state query and a repaint observer (N-13 item 10), and repaints changed LED regions from
-`processor.copySnapshot()` on a 30 Hz timer. Until then the generic editor is used.
+`source/editor/` (JUCE GUI only here): `PanelEditor` (AudioProcessorEditor + 25 ms refresh Timer; base
+1200 x 584, corner-resizable, aspect-locked, 50..200 %, scale written to the processor on resize),
+`PanelView` (the face at base size, scaled by one AffineTransform: background, legend bands, legends,
+LEDs), `PanelControls` (`KeyButton`, `KnobControl`, `RotaryControl`, `SwitchControl`, `NameLabel`; none
+takes focus, every mouse-down hands focus to the editor), `Overlays` (`AboutOverlay`, `ResetOverlay`,
+hidden children of the face), `KeyMap` (5.2 table), `PanelLayout` (positions and colours of 5.1/11).
+Pointer, latch and key holds go to `processor.getPanelInput()`; LEDs come from `copySnapshot()`;
+Rotaries, Knobs and switches are drawn at the parameter values. Each refresh diffs the drawn state
+(LED states, key held/latched, parameter values) and repaints only changed regions. Test hooks (N-13
+item 10): `setKeyStateQuery`, `setModifierQuery`, `setFocusHandlers`, `setRepaintObserver`, public
+`timerCallback`, `menuItemChosen`, component getters. See DECISIONS D-P-*.
 
 ## 3. Parallel work streams
 
@@ -207,7 +212,7 @@ passing test exists that covers the whole criterion.
 
 | AC | Test file (`plugins/VTB3/tests/`) | Planned test name | Owner | Status |
 |---|---|---|---|---|
-| AC-R-GEN-1.1 | EditorTests.cpp | `AC-R-GEN-1.1 Given the real editor (N-13 item 10) and the plugin rendering blocks of 64, ...` | Panel | planned (slice 11) |
+| AC-R-GEN-1.1 | EditorTests.cpp | `AC-R-GEN-1.1 Given the real editor (N-13 item 10) and the plugin rendering blocks of 64, ...` | Panel | done |
 | AC-R-GEN-2.1 | SeqGestureTests.cpp | `AC-R-GEN-2.1 Given Pattern Write, Stopped, when FUNCTION and K9 are pressed on the same ...` | Seq | done |
 | AC-R-KEY-1.1 | SeqGestureTests.cpp | `AC-R-KEY-1.1 Given Pattern Play and Running, when PITCH MODE is held and the F Note Key ...` | Seq | done |
 | AC-R-KEY-2.1 | SeqGestureTests.cpp | `AC-R-KEY-2.1 Given Pattern Write, Stopped, when FUNCTION is held, K9 pressed 5 times, ...` | Seq | done |
@@ -371,9 +376,9 @@ passing test exists that covers the whole criterion.
 | AC-N-3.1 | NonFunctionalTests.cpp | `AC-N-3.1 During the first render of N-2, no heap allocation happens inside processBlock ...` | Core | done with the real sequencer and Voice (also checks the MIDI render); must stay green |
 | AC-N-4.1 | VoiceOutputTests.cpp | `AC-N-4.1 Given Square, cutoff 1, envmod 1, resonance 0 at 44.1 kHz and a Note at CV ...` | Voice | done (Voice branch) |
 | AC-N-5.1 | CTest `pluginval: VTB3 VST3/LV2` + `VTB3: AC-N-5.1 ...` (fixture entry, DECISIONS D-M-9) | `VTB3: AC-N-5.1 the template's pluginval tests pass for VTB3` | Hardening | done (VST3 and LV2 pass with MIDI; re-run after the Panel editor merges) |
-| AC-N-7.1 | EditorTests.cpp | `AC-N-7.1 The editor constructs within 500 ms (Release) and paints one frame into an ...` | Panel | planned (slice 11) |
-| AC-N-7.2 | EditorTests.cpp | `AC-N-7.2 The editor's refresh timer interval is between 16.7 ms and 33 ms; after an LED ...` | Panel | planned (slice 11) |
-| AC-N-7.3 | EditorTests.cpp | `AC-N-7.3 Given the editor without a display and its key-state query reporting the key ...` | Panel | planned (slice 11) |
+| AC-N-7.1 | EditorTests.cpp | `AC-N-7.1 The editor constructs within 500 ms (Release) and paints one frame into an ...` | Panel | done (linux-release and linux-asan) |
+| AC-N-7.2 | EditorTests.cpp | `AC-N-7.2 The editor's refresh timer interval is between 16.7 ms and 33 ms; after an LED ...` | Panel | done |
+| AC-N-7.3 | EditorTests.cpp | `AC-N-7.3 Given the editor without a display and its key-state query reporting the key ...` | Panel | done |
 | AC-N-9.1 | StateTests.cpp | `AC-N-9.1 Given every Pattern and Measure at non-default values, the saved state is at ...` | Core | done |
 | AC-N-10.1 | VoiceOutputTests.cpp | `AC-N-10.1 Given 1 s at block size 1 with random parameter values every block, then 9 s ...` | Voice | done (plugin-level variant re-verified with the real sequencer and MIDI) |
 | AC-N-14.1 | StateTests.cpp | `AC-N-14.1 Given an instance that was never prepared, setStateInformation with an edited ...` | Core | done |
@@ -391,14 +396,14 @@ passing test exists that covers the whole criterion.
 | AC-E-24.1 | EdgeCaseTests.cpp | `AC-E-24.1 Given two instances, when Pattern Clear is applied to I-A-1 in one, then the ...` | Seq | done |
 | AC-E-28.1 | EngineTests.cpp | `AC-E-28.1 Given a prepared instance whose processBlock is not called and Note Key C held ...` | Core | done |
 | AC-E-29.1 | EdgeCaseTests.cpp | `AC-E-29.1 Given I-A-1 Running in Pattern Play with Shift 5 set while Stopped, when ...` | Seq | done |
-| AC-F-1.1 | FlowTests.cpp | `AC-F-1.1 Following F-1 on Pattern I-A-2 (TRACK/GROUP 1, K100, Pattern Key 2) with ...` | Flows | planned (slice 11, after slices 6 to 8) |
-| AC-F-2.1 | FlowTests.cpp | `AC-F-2.1 Given D-4 written without Accent or Slide flags (Memory access), following F-2 ...` | Flows | planned (slice 11, after slices 6 to 8) |
-| AC-F-3.1 | FlowTests.cpp | `AC-F-3.1 Given slots holding the pitches of D-3, following F-3 (RUN/STOP; CLEAR during ...` | Flows | planned (slice 11, after slices 6 to 8) |
-| AC-F-4.1 | FlowTests.cpp | `AC-F-4.1 Given Test Memory, when Pattern Key 1 is held and 2 pressed, RUN/STOP pressed, ...` | Flows | planned (slice 11, after slices 6 to 8) |
-| AC-F-5.1 | FlowTests.cpp | `AC-F-5.1 Following F-5, then 220.0 Hz within 2 cents at tuning 0, and higher when ...` | Flows | planned (slice 11, after slices 6 to 8) |
-| AC-F-6.1 | FlowTests.cpp | `AC-F-6.1 Given I-A-1 = D-1 and I-A-2 = D-2, following F-6 with fixture D-10 (Measures ...` | Flows | planned (slice 11, after slices 6 to 8) |
-| AC-F-7.1 | FlowTests.cpp | `AC-F-7.1 Following F-7 on that Track, then Measures play 1, 2, 3, 4, 1 with Step 1 CV ...` | Flows | planned (slice 11, after slices 6 to 8) |
-| AC-F-8.1 | FlowTests.cpp | `AC-F-8.1 Given Track 1 = A-1, A-2, A-3, A-4, A-5 (Shift 0), D.C. 5, Segno 1, Track ...` | Flows | planned (slice 11, after slices 6 to 8) |
+| AC-F-1.1 | FlowTests.cpp | `AC-F-1.1 Following F-1 on Pattern I-A-2 (TRACK/GROUP 1, K100, Pattern Key 2) with ...` | Flows | done |
+| AC-F-2.1 | FlowTests.cpp | `AC-F-2.1 Given D-4 written without Accent or Slide flags (Memory access), following F-2 ...` | Flows | done |
+| AC-F-3.1 | FlowTests.cpp | `AC-F-3.1 Given slots holding the pitches of D-3, following F-3 (RUN/STOP; CLEAR during ...` | Flows | done |
+| AC-F-4.1 | FlowTests.cpp | `AC-F-4.1 Given Test Memory, when Pattern Key 1 is held and 2 pressed, RUN/STOP pressed, ...` | Flows | done |
+| AC-F-5.1 | FlowTests.cpp | `AC-F-5.1 Following F-5, then 220.0 Hz within 2 cents at tuning 0, and higher when ...` | Flows | done |
+| AC-F-6.1 | FlowTests.cpp | `AC-F-6.1 Given I-A-1 = D-1 and I-A-2 = D-2, following F-6 with fixture D-10 (Measures ...` | Flows | done |
+| AC-F-7.1 | FlowTests.cpp | `AC-F-7.1 Following F-7 on that Track, then Measures play 1, 2, 3, 4, 1 with Step 1 CV ...` | Flows | done |
+| AC-F-8.1 | FlowTests.cpp | `AC-F-8.1 Given Track 1 = A-1, A-2, A-3, A-4, A-5 (Shift 0), D.C. 5, Segno 1, Track ...` | Flows | done |
 | AC-F-9.1 | FlowTests.cpp | `AC-F-9.1 Given edited Memory, when Reset Memory is confirmed through the controller, ...` | Seq | done |
 | AC-F-9.2 | FlowTests.cpp | `AC-F-9.2 Given Pattern Write, Pitch Submode with pitch pointer 5, when Reset Memory is ...` | Seq | done |
 | AC-F-10.1 | MidiTests.cpp | `AC-F-10.1 Given Stopped, when note-on 36 at sample 0, note-on 43 at 4800, note-off 36 at ...` | MIDI/IO | done |

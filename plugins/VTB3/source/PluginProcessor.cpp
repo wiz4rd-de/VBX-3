@@ -1,5 +1,7 @@
 #include "PluginProcessor.h"
 
+#include "editor/PanelEditor.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -386,8 +388,7 @@ void VTB3AudioProcessor::setStateInformation(const void* data, int sizeInBytes)
 
 juce::AudioProcessorEditor* VTB3AudioProcessor::createEditor()
 {
-    // Placeholder until the Panel editor (spec 5, 11) is built: see PLAN.md slice 11.
-    return new juce::GenericAudioProcessorEditor(*this);
+    return new vtb3::editor::PanelEditor(*this); // spec 5, 11
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
