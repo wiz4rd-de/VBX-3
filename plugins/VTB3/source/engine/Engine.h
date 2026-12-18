@@ -65,12 +65,18 @@ class Engine
 {
 public:
     static constexpr int maxEventsPerBlock = PanelEventQueue::capacity;
+    /** N-1: a larger host block is processed as consecutive sub-blocks of at most this size. */
+    static constexpr int maxSubBlock = 8192;
 
     Engine() = default;
 
     /** Prepare or re-prepare (E-22). Not called on the audio thread. */
     void prepare(double sampleRate, const BlockParameters& current);
 
+    /** One host block. Blocks longer than maxSubBlock run as consecutive sub-blocks (N-1): each
+        later sub-block starts with the block-start reads of the sequencer (same parameters, the
+        transport position advanced by the samples already processed); Panel events, the image and
+        the parameter change of the Voice belong to the host block's start (sample 0). */
     void process(const EngineBlock& block) noexcept;
 
     /** Message thread while not prepared (E-28): act on the sequencer directly. */
@@ -98,6 +104,7 @@ private:
     Voice voiceModel;
     std::atomic<Instrumentation*> instrumentationPointer { nullptr };
     std::array<PanelEvent, static_cast<std::size_t>(maxEventsPerBlock)> ordered {};
+    double hostRate = 48000.0;
     std::uint64_t appliedImageSeq = 0;
     std::uint64_t appliedEventSeq = 0;
     bool everPrepared = false;

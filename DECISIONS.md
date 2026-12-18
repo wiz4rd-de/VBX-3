@@ -72,13 +72,19 @@ the release of a queued press is never dropped. Each block drains the whole queu
 **Why:** Releases must never be lost (a lost release leaves a key held); bounded memory per REALTIME_RULES.
 **Spec:** N-14, E-28, 7.1 (holds).
 
-## D-9 Per-sample engine, no sub-block splitting
-**What:** `Engine::process` runs sequencer and Voice once per sample for the whole host block, regardless of its
-size. It owns no block-sized buffers, so blocks larger than the prepared size (and up to any size) are
-processed in one pass.
-**Why:** Splitting would need a second transport read per block and would break jump detection in the clock
-(R-CLK-2), which compares the host position at block starts.
-**Spec:** N-1, R-CLK-2.
+## D-9 Per-sample engine; host blocks above 8192 samples as sub-blocks (corrected by QA)
+**What:** `Engine::process` runs sequencer and Voice once per sample and owns no block-sized buffers. A host block
+longer than 8192 samples is processed as consecutive sub-blocks of at most 8192 samples (N-1): before each later
+sub-block the sequencer's block-start step (`Sequencer::beginBlock`) runs again with the same parameters and, under
+a playing host transport, the position advanced by the samples already processed (ppqStart + i x bpm / (60 fs)),
+which R-CLK-2 sees as continuous play. Panel events and an image belong to the host block's sample 0 (test
+controller events keep their sample offsets), parameter changes reach the Voice once at sample 0, and MIDI
+timestamps keep their positions in the host block.
+**Why:** N-1 states the sub-block rule. The earlier version processed any block in one pass and argued that
+splitting would break jump detection; deriving the sub-block position from the block's own position keeps
+R-CLK-2 continuous. Tests `AC-R-V-18.1 (plugin)` and `AC-N-1.1 (plugin)` show that host blocks above 8192
+samples (Internal and Host sync, 48 and 192 kHz) give the same output as 8192-sample blocks.
+**Spec:** N-1, R-CLK-2, R-GEN-1.
 
 ## D-10 Queued items at prepare and release
 **What:** `prepareToPlay` and `releaseResources` take the non-audio mutex and apply pending events and images
@@ -193,16 +199,21 @@ Probe over the analysis window (B.2 procedure), and separately checks f0 = 523.2
 harmonic, so a fixed 523.25 Hz grid could misclassify harmonics. With the measured f0 the check is exact.
 **Spec:** N-4, AC-N-4.1, R-V-1.
 
-## D-V-5 Voice tests without the sequencer
+## D-V-5 Voice tests without the sequencer, and their plugin-level variants
 **What:** The Voice ACs drive `vtb3::Voice` directly (`tests/VoiceRig.h`). "The demo Pattern Running" is the
 demo Pattern's ControlFrame stream synthesised by `PatternScript` at 120 BPM (Ticks at run start + 10 ms,
 Latch/gate-on 1.0 ms and gate-off 2.35 ms after the Service Tick, slides and ties per R-SEQ-5..8); MIDI-held
-Notes are Latch and CPU Gate on the same sample. AC-N-10.1 uses random ControlFrames for the Panel presses;
-AC-N-10.1 and AC-R-V-20.1 also have plugin-level variants (TestController with random presses, MIDI note
-held across a re-prepare) that become meaningful once the sequencer plays Notes. AC-R-V-19.1 runs each R-V
-check as its own test case at 44.1 and 96 kHz (48 kHz is the R-V tests themselves; R-V-6's envmod part runs at
-all three rates in AC-R-V-6.2). A hidden `[.perf]` test times the Voice alone on the synthesised demo.
-**Spec:** 13 (Voice criteria), R-V-19, N-2, N-10.
+Notes are Latch and CPU Gate on the same sample. AC-R-V-19.1 runs each R-V check as its own test case at 44.1 and
+96 kHz (48 kHz is the R-V tests themselves; R-V-6's envmod part runs at all three rates in AC-R-V-6.2). A hidden
+`[.perf]` test times the Voice alone on the synthesised demo. These Voice-only tests stay. Since the sequencer
+is integrated, the criteria whose Given is a played Pattern or the demo Pattern Running also have plugin-level
+variants (`tests/VoicePluginTests.cpp`, tag `[plugin]`) that play through `TestController` and the processor
+with the real sequencer: AC-R-V-13.1 (Cs G / N N at 120 BPM), AC-R-V-15.1 (the 130 BPM part), AC-R-V-17.1
+(new instance, volume 0 before prepare, demo 4 s), AC-R-V-18.1 (repeat bit-identical; harness block sizes,
+and host blocks above 8192, versus 8192) and AC-N-1.1 (192 kHz, seeded random sizes 1..8192 and up to 60000,
+Internal and Host sync). AC-N-10.1 and AC-R-V-20.1 had plugin-level variants already.
+**Spec:** 13 (Voice criteria), R-V-19, N-1, N-2, N-10.
+
 ## D-S-1 Tick time used for edge scheduling
 **What:** With the Internal clock a Tick's cause time is its exact (fractional) time per 7.2; with the Host clock
 it is the sample on which the Tick takes effect. Service Tick edges (R-SEQ-11/12) are computed from that time.
@@ -453,3 +464,14 @@ most 0.5 / N (below 0.01 %); the test asserts that the move is below 0.1 %. The 
 frequency to the 2 Hz grid of a fixed 0.5 s window (up to 2 % at 50 Hz), against B.2. Measured afterwards
 (48 kHz): f3 51.79 Hz, 6.812 Hz/uA; v3 corners 71.51 Hz and 155.08 Hz (`docs/vtb3/voice-measurements.md`).
 **Spec:** B.2 "Level of a sine", R-V-8, R-V-16.
+
+## D-Q-4 Peak window of the 130 BPM part of AC-R-V-15.1
+**What:** For the three Accented Notes at 130 BPM, each Note's I_f peak is the maximum from its trigger to the next
+Note's trigger; the third Note's window is the B.2 default (300 ms after its trigger). The accent-0 check takes
+the spread as max - min of the three peaks in octaves (log2), which must be at most 0.02.
+**Why:** Spec conflict: B.2 defines "peak" as the maximum in the 300 ms after the trigger "unless stated", but at
+130 BPM the Sixteenth Steps are 115 ms apart, so a 300 ms window of the first Note would contain the (higher,
+accumulated) peaks of Notes 2 and 3, and "the I_f peak of the third is at least 0.3 octave above that of the
+first" could never hold. The window that ends at the next trigger is the only one that measures each Note's
+own peak, which is what R-V-15 describes (accumulation on C13).
+**Spec:** R-V-15, AC-R-V-15.1, B.2 "Peaks".

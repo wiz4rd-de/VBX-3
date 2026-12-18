@@ -800,7 +800,8 @@ inline void checkRV15(double fs)
         }
     }
     // Three Accented C Notes on consecutive Sixteenth Steps at tempo 130 (synthesised playback).
-    // Each Note's peak is taken up to the next trigger (the last one over 300 ms).
+    // Each Note's peak is taken up to the next trigger (the last one over 300 ms): the B.2 default of
+    // 300 ms would span the later Notes (Steps are 115 ms apart), see DECISIONS.md D-Q-4.
     for (float accent : { 1.0f, 0.0f })
     {
         VoiceParameters p;
@@ -828,7 +829,8 @@ inline void checkRV15(double fs)
         }
         else
         {
-            const double spread = std::max(std::abs(std::log2(peaks[1] / peaks[0])), std::abs(rise));
+            const double l0 = std::log2(peaks[0]), l1 = std::log2(peaks[1]), l2 = std::log2(peaks[2]);
+            const double spread = std::max({ l0, l1, l2 }) - std::min({ l0, l1, l2 });
             report("R-V-15 spread of the three I_f peaks at accent 0", fs, spread, "oct");
             CHECK(spread <= 0.02);
         }

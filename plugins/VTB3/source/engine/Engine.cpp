@@ -11,6 +11,7 @@ void Engine::prepare(double sampleRate, const BlockParameters& current)
 {
     const bool first = !everPrepared;
     everPrepared = true;
+    hostRate = sampleRate;
     seq.prepare(sampleRate, first);
     voiceModel.prepare(sampleRate, current.voice);
 }
@@ -60,7 +61,7 @@ void Engine::process(const EngineBlock& block) noexcept
     voiceModel.setParameters(block.parameters.voice);
 
     SequencerBlockInput input;
-    input.numSamples = numSamples;
+    input.numSamples = std::min(numSamples, maxSubBlock);
     input.tempo = block.parameters.tempo;
     input.sync = block.parameters.sync;
     input.mode = block.parameters.mode;
@@ -89,6 +90,17 @@ void Engine::process(const EngineBlock& block) noexcept
 
     for (int i = 0; i < numSamples; ++i)
     {
+        if (i > 0 && i % maxSubBlock == 0)
+        {
+            // N-1: the next sub-block. Its host position continues from where the previous one
+            // ended (continuous play for R-CLK-2); nothing else of the block input changes.
+            input.numSamples = std::min(numSamples - i, maxSubBlock);
+            if (block.transport.hasPosition && block.transport.playing)
+                input.transport.ppqStart =
+                    block.transport.ppqStart + static_cast<double>(i) * block.transport.bpm / (60.0 * hostRate);
+            seq.beginBlock(input);
+        }
+
         while (nextEvent < numEvents && ordered[static_cast<std::size_t>(nextEvent)].sampleOffset == i)
             applyEventNow(ordered[static_cast<std::size_t>(nextEvent++)]);
 

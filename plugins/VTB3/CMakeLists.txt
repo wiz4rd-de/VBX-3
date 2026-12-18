@@ -119,7 +119,8 @@ if(TEMPLATE_BUILD_TESTS)
         tests/VoiceFilterTests.cpp
         tests/VoiceEnvelopeTests.cpp
         tests/VoiceCalibrationTests.cpp
-        tests/VoiceOutputTests.cpp)
+        tests/VoiceOutputTests.cpp
+        tests/VoicePluginTests.cpp)
 
     # Later slices (MIDI, outputs, edge cases, flows, editor).
     set(VTB3_LATER_TESTS
