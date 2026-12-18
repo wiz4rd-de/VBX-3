@@ -12,6 +12,79 @@ Docker-Umgebung, CI, Tests und zwei bewusst minimale Beispiel-Plugins, aber **ke
 Formate: **VST3** und **Standalone** überall, **AU** auf macOS, **LV2** auf Linux,
 **CLAP** optional (`-DTEMPLATE_ENABLE_CLAP=ON`, über clap-juce-extensions).
 
+## VTB3 (plugin in this repository)
+
+VTB3 (`plugins/VTB3/`) is a virtual bass line synthesizer with a built-in step sequencer: a
+component-level circuit model of a classic monophonic analog bass line instrument (VCO with saw and
+square shaper, diode ladder filter, envelope, accent and slide circuits, VCA) driven by an emulation of
+its 4-bit sequencer CPU (64 Patterns, 7 Tracks, pattern and tap writing, live pattern play, track
+play). It is an instrument (MIDI in, audio out) in the formats VST3, Standalone, LV2 (Linux) and AU
+(macOS). Notes can also be played from MIDI; the sequencer runs from its own clock or follows the
+host transport. The specification is [`docs/vtb3/SPEC.md`](docs/vtb3/SPEC.md); the implementation
+report is [`REPORT.md`](REPORT.md), decisions are in [`DECISIONS.md`](DECISIONS.md).
+A listening reference (8 bars of the demo Pattern) is [`docs/vtb3/demo.wav`](docs/vtb3/demo.wav).
+
+**Build** (Linux; run `scripts/install-deps.sh` once on Ubuntu 24.04, or use `scripts/docker-build.sh`):
+
+```bash
+cmake --workflow --preset linux-release     # configure, build, unit tests and pluginval
+```
+
+**Test:**
+
+```bash
+ctest --preset linux-release -L unit                     # unit tests (VTB3Tests and the template's)
+ctest --preset linux-release -L unit -R '^VTB3Tests: '   # VTB3 only
+ctest --preset linux-release -L pluginval                # pluginval, strictness 10, VST3 and LV2
+ctest --preset linux-release -C Release -L perf          # speed test (AC-N-2.1), Release builds only
+cmake --preset linux-asan && cmake --build --preset linux-asan && ctest --preset linux-asan -L unit
+build/linux-release/plugins/VTB3/VTB3Tests "[.demo]"     # re-render docs/vtb3/demo.wav
+```
+
+**Run:**
+
+| Format | Path (Linux) |
+|---|---|
+| Standalone | `build/linux-release/plugins/VTB3/VTB3_artefacts/Release/Standalone/VTB3` |
+| VST3 | `build/linux-release/plugins/VTB3/VTB3_artefacts/Release/VST3/VTB3.vst3` (copy to `~/.vst3/`) |
+| LV2 | `build/linux-release/plugins/VTB3/VTB3_artefacts/Release/LV2/VTB3.lv2` (copy to `~/.lv2/`) |
+
+On macOS the Standalone is `.../Standalone/VTB3.app` and the AU is under `.../AU/`; on Windows
+`...\Standalone\VTB3.exe`. In a fresh instance, press RUN/STOP (or Space) to hear the demo Pattern.
+Secondary-click the name `VTB3` on the Panel for `Reset Memory...` and `About VTB3`.
+
+**Parameters** (host-automatable, in this order):
+
+| # | ID | Name | Range | Default |
+|---|---|---|---|---|
+| 1 | `tuning` | Tuning | -1..+1 (-700..+700 cents) | 0 |
+| 2 | `cutoff` | Cutoff Freq | 0..1 | 0.5 |
+| 3 | `resonance` | Resonance | 0..1 | 0.5 |
+| 4 | `envmod` | Env Mod | 0..1 | 0.5 |
+| 5 | `decay` | Decay | 0..1 | 0.5 |
+| 6 | `accent` | Accent | 0..1 | 0.5 |
+| 7 | `volume` | Volume | 0..1 | 0.8 |
+| 8 | `waveform` | Waveform | Saw, Square | Saw |
+| 9 | `tempo` | Tempo | 40..300 BPM | 120 |
+| 10 | `sync` | Sync | Internal, Host | Internal |
+| 11 | `mode` | Mode | Pattern Write, Pattern Play, Track Play, Track Write | Pattern Play |
+| 12 | `trackgroup` | Track/Group | 1..7 | 1 |
+
+Patterns, Tracks, the Panel state and button presses are not parameters; they are saved with the
+plugin state. Outputs: a main bus (mono or stereo) and an optional stereo `CV/Gate` bus (CV x 0.1,
+GATE / 12).
+
+**Computer keys on the Panel** (while the editor has keyboard focus; a key held down holds the
+control, auto-repeat is ignored; Shift-click or right-click latches a Key or Button):
+
+| Computer key | Control |
+|---|---|
+| A W S E D F T G Y H U J K | Note Keys C C# D D# E F F# G G# A A# B C' |
+| 9, 0, O, P | K9, K0, K100, K200 |
+| Space | RUN/STOP |
+| Tab | TAP |
+| Z, X, C, V, B | CLEAR, PITCH MODE, FUNCTION, TIME MODE, BACK |
+
 ## Gepinnte Versionen
 
 Alle an einer Stelle: [`cmake/Versions.cmake`](cmake/Versions.cmake).

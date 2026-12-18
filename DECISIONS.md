@@ -487,3 +487,16 @@ forces v_in to NaN or infinity).
 **Why:** N-10 forbids NaN or infinity at the output in every case; the circuit model cannot produce them from
 finite inputs, but a guard costs one addition chain per sample and makes recovery deterministic.
 **Spec:** N-10, A.13, R-V-18.
+
+## D-H-1 Demo render
+**What:** `docs/vtb3/demo.wav` is written by the hidden test `VTB3: render the demo content to docs/vtb3/demo.wav`
+(`tests/DemoRenderTests.cpp`, tag `[.demo]`; `VTB3Tests "[.demo]"`). A fresh instance (all defaults, sync Internal,
+tempo 120) with the CV/Gate bus disabled (its Fresh default, R-OUT-2) and a stereo main bus at 48 kHz in blocks of
+64 gets RUN/STOP on sample 0 and renders 8 bars of the demo Pattern I-A-1 in Pattern Play: 16 s plus the 10 ms
+before the first Tick (R-CLK-1), 768480 samples. The main output is written as 16-bit stereo with
+`juce::WavAudioFormat` without extra gain or normalisation, since the R-OUT-1 scale (1.0 = 6.5 V) is the WAV full
+scale; the test requires every sample within +-1 and every bar to sound (peak 0.197). The output path is compiled
+into that one test file (`VTB3_DEMO_WAV_PATH`, the source tree); `VTB3_DEMO_WAV` overrides it.
+**Why:** KICKOFF step 6 asks for a reproducible listening reference rendered through the harness; a hidden test keeps
+it out of the `unit` label and out of every CTest run.
+**Spec:** 15 (demo content), R-OUT-1, R-CLK-1; KICKOFF "How to work" step 6.
