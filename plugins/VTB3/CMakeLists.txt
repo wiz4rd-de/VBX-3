@@ -33,6 +33,19 @@ set(VTB3_SEQ_SOURCES
 
 # Voice (Appendix A, B; R-V, R-PAR-1): source/dsp only.
 set(VTB3_DSP_SOURCES
+    source/dsp/Circuit.h
+    source/dsp/CutoffControl.cpp
+    source/dsp/CutoffControl.h
+    source/dsp/Decimator.cpp
+    source/dsp/Decimator.h
+    source/dsp/Filter.cpp
+    source/dsp/Filter.h
+    source/dsp/GateEnvelope.cpp
+    source/dsp/GateEnvelope.h
+    source/dsp/Linear.h
+    source/dsp/Oscillator.cpp
+    source/dsp/Oscillator.h
+    source/dsp/Trimmers.h
     source/dsp/Voice.cpp
     source/dsp/Voice.h)
 
