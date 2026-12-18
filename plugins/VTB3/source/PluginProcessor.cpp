@@ -252,17 +252,29 @@ void VTB3AudioProcessor::pushPanelEvent(const PanelEvent& event)
     }
 }
 
-void VTB3AudioProcessor::pushImageLocked(ImageKind kind, const Memory& memory, const PanelState& panel)
+void VTB3AudioProcessor::pushImageLocked(ImageKind kind, const Memory& memory, const PanelState& panel,
+                                         bool replacePanel)
 {
-    // A test Memory access must not swallow the resets of an earlier image not yet applied.
-    if (kind == ImageKind::memoryAccess && pendingImageActiveLocked() && pendingImage->kind != ImageKind::memoryAccess)
-        kind = pendingImage->kind;
+    // A test Memory access must not swallow the resets, nor the Panel state, of an earlier image not
+    // yet applied: the newer image then carries that image's Panel state.
+    PanelState panelToSend = panel;
+    if (kind == ImageKind::memoryAccess && pendingImageActiveLocked())
+    {
+        if (pendingImage->kind != ImageKind::memoryAccess)
+            kind = pendingImage->kind;
+        if (!replacePanel && (kind != ImageKind::memoryAccess || pendingImage->replacePanel))
+        {
+            panelToSend = pendingImage->panel;
+            replacePanel = true;
+        }
+    }
 
     MemoryImage& image = *pendingImage;
     image.seq = ++sequence;
     image.kind = kind;
     image.memory = memory;
-    image.panel = panel;
+    image.panel = panelToSend;
+    image.replacePanel = kind != ImageKind::memoryAccess || replacePanel;
     hasPendingImage = true;
 
     if (prepared)
@@ -305,7 +317,8 @@ void VTB3AudioProcessor::copySnapshot(Snapshot& destination)
     if (pendingImageActiveLocked())
     {
         destination.memory = pendingImage->memory;
-        destination.panel = pendingImage->panel;
+        if (pendingImage->replacePanel)
+            destination.panel = pendingImage->panel;
     }
 }
 
@@ -332,6 +345,12 @@ void VTB3AudioProcessor::writeMemoryForTesting(const Memory& memory, const Panel
     pushImageLocked(ImageKind::memoryAccess, memory, panel);
 }
 
+void VTB3AudioProcessor::writeMemoryForTesting(const Memory& memory)
+{
+    const std::scoped_lock lock(nonAudioMutex);
+    pushImageLocked(ImageKind::memoryAccess, memory, PanelState {}, false);
+}
+
 void VTB3AudioProcessor::setEditorScale(double percent) noexcept
 {
     editorScale.store(std::clamp(percent, state::minEditorScale, state::maxEditorScale));
@@ -352,7 +371,7 @@ void VTB3AudioProcessor::getStateInformation(juce::MemoryBlock& destData)
         if (pendingImageActiveLocked())
         {
             data->memory = pendingImage->memory;
-            data->panel = pendingImage->panel;
+            data->panel = pendingImage->replacePanel ? pendingImage->panel : latestSnapshotLocked().panel;
         }
         else
         {

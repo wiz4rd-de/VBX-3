@@ -93,10 +93,14 @@ void Sequencer::applyImage(const MemoryImage& image) noexcept
         resetForLoad();
 
     editMemory() = image.memory;
-    editPanel() = image.panel;
+    if (reset || image.replacePanel)
+        editPanel() = image.panel;
 
-    // R-STATE-2: R-TR-8 applies to the loaded current Measure.
-    if (reset && panel.currentMeasure > runOnLimit(effectivePosition))
+    // R-STATE-2: R-TR-8 applies to the loaded current Measure. A test Memory access gets the same
+    // rule for the Track whose Measures are read now, so the current Measure always indexes inside
+    // that Track's Run-on range (N-13: Memory access has no other effect).
+    const int track = reset ? effectivePosition : playingTrack;
+    if (panel.currentMeasure < 1 || panel.currentMeasure > runOnLimit(track))
         editPanel().currentMeasure = 1;
 }
 

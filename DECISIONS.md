@@ -127,11 +127,18 @@ sets an atomic flag that `getPanelInput()` applies on the next access, instead o
 **Why:** `callAsync` capturing `this` outlived the processor in pluginval (heap corruption in LV2).
 **Spec:** N-14.
 
-## D-17 Test Memory access replaces the Panel state
-**What:** The test controller's Memory access (`writeMemoryForTesting`) sends an image with Memory and Panel
-state; tests that only want to change Memory copy the current Panel state from the snapshot.
-**Why:** One image type, one application path; matches state load.
-**Spec:** N-13.
+## D-17 Test Memory access and the Panel state (corrected by QA)
+**What:** The test controller's Memory access sends an image of kind `memoryAccess`. `TestController::editMemory`
+replaces the Panel state only if the test's edit changed it (`writeMemoryForTesting(memory, panel)`); otherwise
+the image replaces Memory only (`writeMemoryForTesting(memory)`) and the sequencer keeps its Panel state, so
+Panel events still in the queue are not undone by a Panel state copied from an older snapshot. An access
+replacing a pending state load or Memory Reset keeps that image's kind and Panel state (D-6). For every image
+kind, R-TR-8 then applies: a current Measure outside 1..Run-on Limit of the Track whose Measures are read
+(the effective Track after a load, the playing Track for an access) becomes 1, so it never indexes past the
+Track's Run-on range.
+**Why:** One image type, one application path; matches state load. The earlier version replaced the Panel state
+from a possibly stale snapshot and skipped R-TR-8 for test images.
+**Spec:** N-13, N-14, R-TR-8, R-STATE-2.
 
 ## D-18 Deferred ADDING_A_PLUGIN test
 **What:** The "note start is sample-accurate" test of ADDING_A_PLUGIN section 4 is deferred to the MIDI slice

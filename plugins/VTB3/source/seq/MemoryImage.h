@@ -15,7 +15,8 @@ enum class ImageKind : std::uint8_t
     stateLoad,
     /** Memory Reset confirmed (F-9 step 3): the same resets as stateLoad. */
     memoryReset,
-    /** Test-only Memory access (N-13 item 3): replaces Memory and Panel state, nothing else. */
+    /** Test-only Memory access (N-13 item 3): replaces Memory, and Panel state if `replacePanel`,
+        nothing else. */
     memoryAccess
 };
 
@@ -26,6 +27,9 @@ struct MemoryImage
     ImageKind kind = ImageKind::stateLoad;
     Memory memory;
     PanelState panel;
+    /** Memory access only: false keeps the sequencer's Panel state (stateLoad and memoryReset
+        always replace it). */
+    bool replacePanel = true;
 };
 
 static_assert(std::is_trivially_copyable_v<MemoryImage>);

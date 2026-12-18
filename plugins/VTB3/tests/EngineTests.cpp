@@ -243,6 +243,64 @@ TEST_CASE("VTB3: events queued before an image are applied before it (N-14)", "[
     CHECK((held & bit(Control::noteD)) != 0);
 }
 
+TEST_CASE("VTB3: test Memory access keeps queued Panel changes unless asked, and applies R-TR-8 (D-17)",
+          "[engine][threading]")
+{
+    TestController c;
+    c.render(64);
+    REQUIRE(c.state().selectedPattern == 1);
+
+    SECTION("a Memory-only access does not write back a Panel state that queued events change")
+    {
+        auto& input = c.processor().getPanelInput();
+        input.pointerDown(patternKey(3)); // queued before the image: selects Pattern 3 (R-SEL-1)
+        input.pointerUp(patternKey(3));
+        Pattern p;
+        p.stepCount = 5;
+        c.writePattern(1, Section::B, 4, p); // copies a snapshot taken before the selection
+        c.render(64);
+        CHECK(c.state().selectedPattern == 3);
+        CHECK(c.pattern(1, Section::B, 4) == p);
+    }
+
+    SECTION("a Memory access that edits the Panel state replaces it")
+    {
+        c.editMemory([](Memory&, PanelState& panel) { panel.selectedPattern = 6; });
+        c.render(64);
+        CHECK(c.state().selectedPattern == 6);
+    }
+
+    SECTION("a current Measure past the Run-on Limit of the playing Track becomes 1")
+    {
+        c.setParameter(params::trackgroup, 7.0f); // Track 7: Run-on Limit 64
+        c.render(64);
+        c.editMemory([](Memory&, PanelState& panel) { panel.currentMeasure = 200; });
+        c.render(64);
+        CHECK(c.state().currentMeasure == 1);
+        c.editMemory([](Memory&, PanelState& panel) { panel.currentMeasure = 64; });
+        c.render(64);
+        CHECK(c.state().currentMeasure == 64);
+    }
+
+    SECTION("an access while a state load is pending keeps the load's Panel state")
+    {
+        juce::MemoryBlock state;
+        {
+            VTB3AudioProcessor source;
+            source.getPanelInput().pointerDown(patternKey(5));
+            source.getPanelInput().pointerUp(patternKey(5));
+            source.getStateInformation(state);
+        }
+        c.processor().setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+        Pattern p;
+        p.stepCount = 9;
+        c.writePattern(2, Section::A, 2, p);
+        c.render(64);
+        CHECK(c.state().selectedPattern == 5);
+        CHECK(c.pattern(2, Section::A, 2) == p);
+    }
+}
+
 TEST_CASE("VTB3: while not prepared, Panel events and images act on Memory directly (E-28)", "[engine][threading]")
 {
     VTB3AudioProcessor processor;

@@ -186,8 +186,14 @@ void TestController::editMemory(const std::function<void(Memory&, PanelState&)>&
 {
     auto s = std::make_unique<Snapshot>();
     plugin->copySnapshot(*s);
+    const PanelState before = s->panel;
     edit(s->memory, s->panel);
-    plugin->writeMemoryForTesting(s->memory, s->panel);
+    // The Panel state is replaced only if the edit changed it, so that a Memory-only edit never
+    // writes back a Panel state that events still in the queue are about to change (D-17).
+    if (s->panel == before)
+        plugin->writeMemoryForTesting(s->memory);
+    else
+        plugin->writeMemoryForTesting(s->memory, s->panel);
 }
 
 void TestController::writePattern(int group, Section section, int number, const Pattern& p)

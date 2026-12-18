@@ -90,8 +90,10 @@ public:
     void setInstrumentation(vtb3::Instrumentation* instrumentation) noexcept;
 
     /** Memory access (N-13 item 3): replaces Memory and Panel state at the next block start without
-        any other effect. */
+        any other effect (R-TR-8 still keeps the current Measure inside the Run-on Limit). */
     void writeMemoryForTesting(const vtb3::Memory& memory, const vtb3::PanelState& panel);
+    /** Memory access that replaces Memory only; the sequencer's Panel state is kept. */
+    void writeMemoryForTesting(const vtb3::Memory& memory);
 
     bool isPreparedForTesting();
 
@@ -105,7 +107,8 @@ private:
     void pushPanelEvent(const vtb3::PanelEvent& event) override;
 
     // Callers hold nonAudioMutex.
-    void pushImageLocked(vtb3::ImageKind kind, const vtb3::Memory& memory, const vtb3::PanelState& panel);
+    void pushImageLocked(vtb3::ImageKind kind, const vtb3::Memory& memory, const vtb3::PanelState& panel,
+                         bool replacePanel = true);
     void publishSnapshotLocked();
     const vtb3::Snapshot& latestSnapshotLocked();
     bool pendingImageActiveLocked();
