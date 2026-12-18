@@ -29,7 +29,9 @@ set(VTB3_SEQ_SOURCES
     source/seq/Memory.h
     source/seq/MemoryImage.h
     source/seq/Sequencer.cpp
-    source/seq/Sequencer.h)
+    source/seq/Sequencer.h
+    source/seq/SequencerLeds.cpp
+    source/seq/SequencerPanel.cpp)
 
 # Voice (Appendix A, B; R-V, R-PAR-1): source/dsp only.
 set(VTB3_DSP_SOURCES
