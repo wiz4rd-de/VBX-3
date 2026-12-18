@@ -128,6 +128,48 @@ void Voice::prepareInternal(double hostSampleRate, const VoiceParameters& curren
     iCtlPrevious = 0.0;
 }
 
+void Voice::recoverFromNonFinite() noexcept
+{
+    VoiceParameters current;
+    current.tuning = static_cast<float>(smoothers[0].target);
+    current.cutoff = static_cast<float>(smoothers[1].target);
+    current.resonance = static_cast<float>(smoothers[2].target);
+    current.envmod = static_cast<float>(smoothers[3].target);
+    current.decay = static_cast<float>(smoothers[4].target);
+    current.accent = static_cast<float>(smoothers[5].target);
+    current.volume = static_cast<float>(smoothers[6].target);
+    current.waveform = waveformTarget;
+
+    const auto r = rotations(current);
+    const auto defaults = rotations(VoiceParameters {});
+    for (std::size_t i = 0; i < smoothers.size(); ++i)
+        smoothers[i].snap(std::isfinite(r[i]) ? r[i] : defaults[i]);
+    mix = mixTarget;
+
+    cv = dacVolts(initialDacCode);
+    const double fsInternal = hostRate * oversampling;
+    oscillator.prepare(fsInternal);
+    oscillator.preRoll(pitchHz(cv, smoothers[0].value), 0.100);
+    filter.reset();
+    envelope.reset();
+    const CutoffControl::Knobs knobs { smoothers[1].value, smoothers[3].value, smoothers[2].value, smoothers[5].value };
+    control.reset(knobs);
+
+    const double vcfin0 = (1.0 - mix) * oscillator.saw() + mix * oscillator.sqr();
+    hpInput.restAt(vcfin0);
+    hpVca1.restAt(0.0);
+    hpVca2.restAt(0.0);
+    hpMix1.restAt(0.0);
+    hpMix2.restAt(0.0);
+    hpOut.restAt(0.0);
+    decimator.reset();
+
+    const auto rest = control.process(0.0, false, knobs);
+    control.reset(knobs);
+    logIfPrevious = std::log(std::max(rest.iF, minIf));
+    iCtlPrevious = 0.0;
+}
+
 void Voice::setParameters(const VoiceParameters& target) noexcept
 {
     const auto r = rotations(target);
@@ -195,6 +237,7 @@ VoiceOutput Voice::process(const ControlFrame& frame, const VoiceHooks* hooks, V
     const bool replaceVcfout = hooks != nullptr && hooks->replaceVcfout;
 
     VoiceProbes sampleProbes;
+    double filterStates = 0.0; // N-10 guard: sum of the filter nodes of the last internal sample
     for (int k = 0; k < m; ++k)
     {
         oscillator.process(frequency);
@@ -214,6 +257,7 @@ VoiceOutput Voice::process(const ControlFrame& frame, const VoiceHooks* hooks, V
         const double iCtlK = iCtlPrevious + (iCtl - iCtlPrevious) * frac;
 
         const auto f = filter.process(vin, iF, rho, trim.gRes, replaceVcfout, replaceVcfout ? hooks->vcfout : 0.0);
+        filterStates = f.ladder + f.vcfout + f.resw;
 
         const double v3 = vcaWeightFilter * hpVca1.process(f.vcfout) + vcaWeightResonance * hpVca2.process(f.resw);
         const double vO = std::clamp(vcaTransresistance * iCtlK * fastTanh(v3 / (2.0 * VT)), vcaMin, vcaMax);
@@ -237,6 +281,20 @@ VoiceOutput Voice::process(const ControlFrame& frame, const VoiceHooks* hooks, V
     iCtlPrevious = iCtl;
 
     const double jack = hpOut.process(decimator.output());
+
+    // N-10: one finiteness test per host sample over the output and the filter, envelope and cutoff
+    // states (a NaN or infinity anywhere makes the sum non-finite). Normal output is untouched; a
+    // non-finite state restarts the Voice from the DC operating point and this sample outputs 0.
+    if (!std::isfinite(jack + filterStates + env.env + env.gate + env.ce + env.iVeg + ctl.iF + ctl.vC13 + ctl.iAcc
+                       + cv + logIfPrevious))
+    {
+        recoverFromNonFinite();
+        VoiceOutput silent;
+        silent.cvVolts = static_cast<float>(cv);
+        if (probes != nullptr)
+            *probes = VoiceProbes {};
+        return silent;
+    }
 
     VoiceOutput out;
     out.main = static_cast<float>(jack * jackScale);

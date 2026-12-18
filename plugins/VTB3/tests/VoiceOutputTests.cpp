@@ -13,6 +13,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstring>
+#include <limits>
 #include <random>
 
 using namespace vtb3;
@@ -458,6 +459,44 @@ TEST_CASE("AC-N-10.1 (plugin) Given 1 s at block size 1 and 9 s of random block 
     report("N-10 plugin output peak (random parameters and presses)", fs, peakOut, "");
     CHECK(finite);
     CHECK(peakOut <= 2.0);
+}
+
+TEST_CASE("VTB3 Voice: N-10 guard: a non-finite state restarts the Voice from the DC operating point and never "
+          "reaches the output",
+          "[voice]")
+{
+    // Hook H1 forces v_in to NaN or infinity for a few samples of a held Note; the filter states become
+    // non-finite, the guard restarts the Voice (A.13) and the Note sounds again from there.
+    const double fs = 48000.0;
+    for (const double poison : { std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity() })
+    {
+        CAPTURE(poison);
+        VoiceParameters p;
+        p.volume = 1.0f;
+        VoiceRig rig(fs, p);
+        const auto from = samplesOf(fs, 0.2), to = from + 10;
+        rig.hooks = [=](std::int64_t n, VoiceHooks& h)
+        {
+            if (n >= from && n < to)
+            {
+                h.replaceVin = true;
+                h.vin = poison;
+            }
+        };
+        rig.render(samplesOf(fs, 0.6), heldNote(23, 0));
+        const auto out = rig.record.output();
+        bool finite = true;
+        for (const double x : out)
+            finite = finite && std::isfinite(x);
+        CHECK(finite);
+        CHECK(m::peakAbs(out) <= 2.0);
+        const auto ladder = rig.record.signal(&VoiceProbes::ladder);
+        bool statesFinite = true;
+        for (std::size_t i = static_cast<std::size_t>(to); i < ladder.size(); ++i)
+            statesFinite = statesFinite && std::isfinite(ladder[i]);
+        CHECK(statesFinite);
+        CHECK(m::peakAbs(out, indexOf(fs, 0.4)) > 0.01); // the held Note sounds again after the restart
+    }
 }
 
 // ---- N-2 at Voice level ------------------------------------------------------------------------------

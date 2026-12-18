@@ -48,6 +48,9 @@ public:
 
 private:
     void prepareInternal(double hostSampleRate, const VoiceParameters& current, const dsp::TrimmerSet& t);
+    /** N-10: every state back to the DC operating point of A.13 at the current parameter targets,
+        without allocating (only after a non-finite state was found). */
+    void recoverFromNonFinite() noexcept;
 
     double hostRate = 48000.0;
     int oversampling = 4;

@@ -475,3 +475,15 @@ accumulated) peaks of Notes 2 and 3, and "the I_f peak of the third is at least 
 first" could never hold. The window that ends at the next trigger is the only one that measures each Note's
 own peak, which is what R-V-15 describes (accumulation on C13).
 **Spec:** R-V-15, AC-R-V-15.1, B.2 "Peaks".
+
+## D-Q-5 Non-finite guard in the Voice
+**What:** `Voice::process` adds, once per host sample, the output and the filter (ladder, VCFOUT, RESW of the last
+internal sample), envelope (ENV, GATE, CE, I_VEG), cutoff (I_f, V_C13, I_acc), CV and interpolation states and
+tests the sum with `std::isfinite`. If it is not finite, every Voice state restarts at the DC operating point of
+A.13 at the current parameter targets (smoothers snapped; no allocation) and that sample outputs 0. In normal
+operation nothing else changes: a 10 s plugin render of the demo at resonance, accent and envmod 1 with the odd
+harness block sizes is bit-identical with and without the guard. Test: `VTB3 Voice: N-10 guard ...` (Hook H1
+forces v_in to NaN or infinity).
+**Why:** N-10 forbids NaN or infinity at the output in every case; the circuit model cannot produce them from
+finite inputs, but a guard costs one addition chain per sample and makes recovery deterministic.
+**Spec:** N-10, A.13, R-V-18.
