@@ -506,7 +506,7 @@ TEST_CASE("AC-N-2.1 (voice) the Voice renders 10 s of the synthesised demo Patte
           "[.perf]")
 {
     // The Voice share of N-2 with the demo Pattern's Notes synthesised (PatternScript), so the cost of
-    // the sounding Voice is measured before the sequencer is integrated.
+    // the Voice alone is measured (the plugin-level AC-N-2.1 test times sequencer and Voice together).
     using clock = std::chrono::steady_clock;
     const double fs = 48000.0;
     {

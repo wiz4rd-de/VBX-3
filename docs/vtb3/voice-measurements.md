@@ -6,7 +6,8 @@ tests (`plugins/VTB3/tests/Voice*Tests.cpp`); every value below is printed by
 `VTB3_VOICE_REPORT=1 build/linux-release/plugins/VTB3/VTB3Tests "[voice]"`. Procedures are those of B.2
 (`tests/VoiceChecks.h`, `tests/support/Measure.h`); the sine levels of R-V-8 and R-V-16 use a window of a whole
 number of cycles (at least 0.5 s) with the test frequency adjusted by less than 0.01 % (`integerCycleWindow`). No criterion was set to a measured value; all pass as
-written. The sequencer was not used (DECISIONS.md D-V-5).
+written. The Voice-only tests drive the Voice with synthesised ControlFrames (DECISIONS.md D-V-5); the
+plugin-level rows below play through the processor with the real sequencer (`tests/VoicePluginTests.cpp`).
 
 ## B.1 Virtual trimmers
 
@@ -83,13 +84,13 @@ ring 499.999 Hz, 2.4500 dB/ms; 48 kHz TM3 103894.7, G_RES 0.77171, ring 500.000 
 | AC-R-V-12.1 | output above 1 % after gate on | 3..7 ms | 6.12 | 5.79 | 5.46 |
 | | I_ctl below 90 % after gate off | >= 3.0 ms | 3.92 | 3.92 | 3.92 |
 | | I_ctl below 10 % after gate off | 7..14 ms | 10.02 | 10.02 | 10.02 |
-| AC-R-V-13.1 | largest ENV rise per sample in the slide | <= 1 mV | -0.43 mV (falls) | -0.40 mV | -0.20 mV |
-| | largest I_ctl rise per sample | <= 1 % | -0.0012 % (falls) | -0.0011 % | -0.0005 % |
+| AC-R-V-13.1 | largest ENV rise per sample in the slide | <= 1 mV | -0.43 mV (falls) | -0.40 mV (plugin: -0.40 mV) | -0.20 mV |
+| | largest I_ctl rise per sample | <= 1 % | -0.0012 % (falls) | -0.0011 % (plugin: -0.0011 %) | -0.0005 % |
 | AC-R-V-14.1 | accent boost at accent 0 / 0.5 / 1 | < 0.5 / 4.1 +- 1.5 / 9..14 dB | -0.18 / 4.91 / 12.83 | -0.18 / 4.91 / 12.82 | -0.18 / 4.91 / 12.81 |
 | AC-R-V-15.1 | I_f peak to ENV peak at resonance 0 | <= 5 ms | 0.05 ms | 0.06 ms | 0.07 ms |
 | | I_f peak after trigger at resonance 1 | 25..80 ms | 33.56 | 33.56 | 33.57 |
-| | third accented peak above the first (130 BPM) | >= 0.3 oct | 0.429 | 0.430 | 0.429 |
-| | spread of the three peaks at accent 0 | <= 0.02 oct | 0.0076 | 0.0076 | 0.0076 |
+| | third accented peak above the first (130 BPM) | >= 0.3 oct | 0.429 | 0.430 (plugin: 0.430) | 0.429 |
+| | spread of the three peaks at accent 0 (max - min) | <= 0.02 oct | 0.0076 | 0.0076 (plugin: 0.0076) | 0.0076 |
 | AC-R-V-16.1 | v3 corner, filter branch | 71.6 Hz +- 3 % | 71.51 | 71.51 | 71.51 |
 | | v3 corner, resonance branch | 156 Hz +- 3 % | 155.07 | 155.08 | 155.07 |
 | | resonance branch / filter branch at 2 kHz | 2.17 +- 10 % | 2.179 | 2.178 | 2.172 |
@@ -105,22 +106,27 @@ AC-R-V-19.1 is the 44.1 and 96 kHz columns above (one test case per R-V check an
 | AC-R-PAR-1.3 | VCFIN - ((1 - g) SAW + g SQR) | <= 1 mV, g linear over 5 ms within 1 sample | 0.0008 / 0.0004 / 0.0005 mV (44.1 / 48 / 96 kHz); g error < 1 sample |
 | AC-R-V-17.1 | MIXOUT minimum (Accented C, accent 1, volume 1, cutoff 1) | 0.2 V +- 0.05, never below | 0.200 V |
 | | output peak | <= 1.8 | 0.797 |
-| | demo 4 s at volume 0 | <= 1e-6 | 0 |
-| AC-R-V-18.1 | two renders of the demo, 4 s | bit-identical | bit-identical |
-| | odd block sizes vs 8192 | <= 1e-6 | 0 |
+| | demo 4 s at volume 0 (Voice-only; plugin: new instance, volume 0 before prepare) | <= 1e-6 | 0; plugin 0 |
+| AC-R-V-18.1 | two renders of the demo, 4 s | bit-identical | bit-identical (Voice-only and plugin) |
+| | odd block sizes vs 8192 | <= 1e-6 | 0 (Voice-only and plugin) |
+| | plugin: host blocks above 8192 (sub-blocks, N-1) vs 8192 | <= 1e-6 | 0 |
 | AC-R-V-20.1 | output 100 ms after re-prepare at 96 kHz | <= 1e-6 | 0 |
-| AC-N-1.1 | 192 kHz demo 2 s, random blocks vs 8192 | <= 1e-6 | 0 |
+| AC-N-1.1 | 192 kHz demo 2 s, random blocks vs 8192 | <= 1e-6 | 0 (Voice-only and plugin) |
+| | plugin: random host blocks up to 60000; Sync Host with blocks above 8192 | <= 1e-6 | 0; 0 |
 | AC-N-4.1 | worst non-harmonic component, 20 Hz..20 kHz | <= -60 dB | -80.7 dB (f0 523.252 Hz) |
 | AC-N-10.1 | random parameters and events, 10 s | finite, <= 2.0 | finite, peak 0.250 |
 
-## Speed (N-2), Release, 48 kHz, 64-sample blocks, this 4-core machine (shared with another build)
+## Speed (N-2), Release, 48 kHz, 64-sample blocks, this 4-core machine
+
+Measured with `ctest --preset linux-release -C Release -L perf` (passes) and
+`VTB3Tests "[.perf]" -d yes` (timings of the plugin test read with `-s`), three runs.
 
 | Render | Limit | Measured |
 |---|---|---|
-| AC-N-2.1, plugin: 10 s demo (sequencer still a placeholder in this branch, so the Voice is idle) | 2.0 s | about 0.5 s |
-| AC-N-2.1, plugin: 200 ms C Note + 10 s Stopped (Voice idle, MIDI not yet handled) | 2.0 s | about 0.5 s |
-| Voice alone, synthesised demo Pattern, 10 s (`AC-N-2.1 (voice)`, `[.perf]`) | 2.0 s | 0.75 to 0.80 s |
-| Voice alone, 200 ms C Note + 10 s Stopped | 2.0 s | 0.53 to 0.73 s |
+| AC-N-2.1, plugin: 10 s demo Pattern Running (real sequencer and Voice) | 2.0 s | 0.84 to 0.91 s |
+| AC-N-2.1, plugin: MIDI C Note 200 ms, then 10 s Stopped | 2.0 s | 0.67 to 0.74 s |
+| Voice alone, synthesised demo Pattern, 10 s (`AC-N-2.1 (voice)`, `[.perf]`) | 2.0 s | 0.82 s |
+| Voice alone, 200 ms C Note + 10 s Stopped | 2.0 s | 0.63 s |
 
 The Stopped render is not slower than the sounding one, so denormals do not raise CPU use (N-10); flushing of
 tiny filter states and `juce::ScopedNoDenormals` in the processor keep it that way.

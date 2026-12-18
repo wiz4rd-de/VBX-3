@@ -1,7 +1,8 @@
 # VTB3 implementation plan
 
 Normative source: `docs/vtb3/SPEC.md`. Decisions: `DECISIONS.md`. This file is the task list and the
-architecture contract for parallel work. Status as of the foundation commit (slice 1).
+architecture contract for parallel work. Status: slices 1 to 11 done (all 196 ACs have passing tests);
+slice 12 (Hardening) is open.
 
 ## 1. Vertical slices
 
@@ -20,7 +21,7 @@ Order of KICKOFF step 1. "Owner" names the work stream that does it (see 3).
 | 9 | MIDI and host sync, outputs | 7.11, R-CLK-2, R-CLK-3, R-RUN-3 (MIDI part), R-OUT-1, R-OUT-2 (bus values), R-OUT-4, E-20, E-21, E-25 | AC-R-MIDI-*, AC-R-CLK-2.*, 3.*, AC-R-RUN-3.1, AC-R-OUT-1.1, 2.1, 4.1, AC-E-20.1, 21.1, AC-F-10.1 | Seq (R-CLK-2/3), MIDI/IO | done |
 | 10 | State load effects and Memory Reset | R-STATE-2 (Stop, cancel-release, CPU Gate off), F-9, F-11, E-23 | AC-R-STATE-2.1 (rest), AC-F-9.1, 9.2, AC-F-11.1 | Core + Seq | done |
 | 11 | Panel editor | 5, 11, R-KEY-2 (editor side), N-7, F-1 to F-8 flows | AC-R-GEN-1.1, AC-N-7.1, 7.2, 7.3, AC-F-1.1 to 8.1 | Panel | done |
-| 12 | Hardening | N-1 to N-5, N-10, N-12; demo.wav; README; REPORT | AC-N-2.1, 3.1, 5.1 (re-verify), sanitizer run, Standalone check | Hardening | planned |
+| 12 | Hardening | N-1 to N-5, N-10, N-12; demo.wav; README; REPORT; full clean workflow; ASan | AC-N-2.1, 3.1, 5.1 (re-verify), sanitizer run, Standalone check | Hardening | open (next agent) |
 
 ## 2. Architecture
 
@@ -87,7 +88,7 @@ public:
 - R-PAR-1 smoothing lives in the Voice: `setParameters` gives the new targets at sample 0 of a block.
 - Probes are written only when `probes != nullptr` (values in V and A). Hooks are applied only when
   `hooks != nullptr`.
-- Placeholder now: `main = 0`, `cvVolts = V_DAC` (no slide), `gateVolts = cpuGate ? 11.85 : 0`.
+- A non-finite state restarts the Voice from the A.13 DC operating point (N-10, DECISIONS D-Q-5).
 
 ### 2b. Sequencer (Memory, Panel state, 7.0 to 7.11, Clock, LEDs, MIDI)
 
@@ -119,8 +120,6 @@ public:
   by the snapshot copy).
 - The playing flag of the previous processed block (R-CLK-2) survives `prepare`.
 - `SequencerState::heldControls` must keep reporting held controls (AC-E-28.1 uses it).
-- Placeholder now: Memory, Panel state, images and held-control tracking are real; no rules, no Clock,
-  no MIDI, LEDs all off, Mode follows the `mode` parameter.
 
 ### 2c. Engine (shared by the processor and the test controller)
 
@@ -135,8 +134,9 @@ public:
 
 The processor reads parameters and the play-head (R-CLK-3 availability rule in
 `VTB3AudioProcessor::readTransport`), drains the queues, calls the engine, publishes the snapshot and
-silences the outputs for `processBlockBypassed` (R-OUT-4). There are no block-sized buffers, so any
-block size works in one pass (N-1, DECISIONS D-9).
+silences the outputs for `processBlockBypassed` (R-OUT-4). There are no block-sized buffers; a host
+block longer than 8192 samples runs as consecutive sub-blocks of at most 8192 samples, each later one
+starting with `seq.beginBlock(...)` at the advanced transport position (N-1, DECISIONS D-9).
 
 ### 2d. Threading (N-14)
 
@@ -167,7 +167,8 @@ sample positions and delivered inside the block that contains it with the right 
 `PanelInput` (same path as the editor): `press` (down, up 240 samples later), `hold`, `release`, `latch`,
 `unlatch`, `keyDown/keyUp`, `loseFocus`, `openOverlay`, `closeEditor`, `noteOn/noteOff/midi`.
 `setParameter` takes effect at the next block start (`now()`). Memory access: `editMemory`,
-`writePattern`, `writeMeasure`, `setDcMeasure`, `setSegnoMeasure`, `pattern`, `memory`, `panel`.
+`writePattern`, `writeMeasure`, `setDcMeasure`, `setSegnoMeasure`, `pattern`, `memory`, `panel`
+(Panel state is replaced only when the edit changes it, DECISIONS D-17).
 Also `confirmMemoryReset`, `setEditorScale`, `reprepare`, `playHead()` (scripted host transport),
 `state()`, `leds()`, `snapshot()`. `tests/support/Fixtures.h` parses the spec's pattern notation
 (`parsePattern("Cs G / N N")`) and holds the Appendix D fixtures and Test Memory;
@@ -344,43 +345,43 @@ passing test exists that covers the whole criterion.
 | AC-R-OUT-2.1 | MidiTests.cpp | `AC-R-OUT-2.1 Given the CV/Gate bus enabled and C held in Pitch Submode, then channel 1 is ...` | MIDI/IO | done |
 | AC-R-OUT-3.1 | VTB3Tests.cpp | `AC-R-OUT-3.1 The reported latency is 0 at 44.1, 48 and 96 kHz.` | Core | done |
 | AC-R-OUT-4.1 | MidiTests.cpp | `AC-R-OUT-4.1 Given sync Host and Running on a playing transport, when 1 s is rendered ...` | MIDI/IO | done |
-| AC-R-PAR-1.1 | VoiceOutputTests.cpp | `AC-R-PAR-1.1 Given a held C Note with Hook H4 applied 100 ms after the trigger, when volume ...` | Voice | done (Voice branch) |
+| AC-R-PAR-1.1 | VoiceOutputTests.cpp | `AC-R-PAR-1.1 Given a held C Note with Hook H4 applied 100 ms after the trigger, when volume ...` | Voice | done |
 | AC-R-PAR-1.2 | VTB3Tests.cpp | `AC-R-PAR-1.2 The parameter list has exactly the 12 IDs of 4.5 in that order with those ...` | Core | done |
-| AC-R-PAR-1.3 | VoiceOutputTests.cpp | `AC-R-PAR-1.3 Given a held C Note, when waveform changes from Saw to Square at a block ...` | Voice | done (Voice branch) |
+| AC-R-PAR-1.3 | VoiceOutputTests.cpp | `AC-R-PAR-1.3 Given a held C Note, when waveform changes from Saw to Square at a block ...` | Voice | done |
 | AC-R-STATE-1.1 | StateTests.cpp | `AC-R-STATE-1.1 Given an instance with edited Patterns in two Groups, an edited Track, D.C. ...` | Core | done |
 | AC-R-STATE-2.1 | StateTests.cpp | `AC-R-STATE-2.1 Given (a) Running in Pattern Play with RUN/STOP latched, and separately (b) ...` | Core + Seq | done |
 | AC-R-STATE-2.2 | StateTests.cpp | `AC-R-STATE-2.2 Given edited Memory, when a VTB3 state of version 1 is loaded whose VTB3Memory ...` | Core | done |
-| AC-R-V-1.1 | VoicePitchTests.cpp | `AC-R-V-1.1 Given tuning 0 and Notes at CV 1.000, 2.000, 2.750, 4.000, 5.000 V, then the ...` | Voice | done (Voice branch) |
-| AC-R-V-2.1 | VoicePitchTests.cpp | `AC-R-V-2.1 Given a slide start from 2.000 V to 3.000 V, then CV is 2.631 V 22.0 ms after ...` | Voice | done (Voice branch) |
-| AC-R-V-3.1 | VoicePitchTests.cpp | `AC-R-V-3.1 Given Saw at CV 2.750 V, then the SAW Probe has maximum 10.85 V and minimum ...` | Voice | done (Voice branch) |
-| AC-R-V-4.1 | VoicePitchTests.cpp | `AC-R-V-4.1 Given Square at CV 1, 2, 3, 4, 5 V, then the fraction of each period for which ...` | Voice | done (Voice branch) |
-| AC-R-V-5.1 | VoiceFilterTests.cpp | `AC-R-V-5.1 Given Calibration settings and a C Note, then the ring period measured per B.2 ...` | Voice | done (Voice branch) |
-| AC-R-V-6.1 | VoiceFilterTests.cpp | `AC-R-V-6.1 Given the same with cutoff 0 and 1, then the ring frequency is 220 Hz and 2090 ...` | Voice | done (Voice branch) |
-| AC-R-V-6.2 | VoiceFilterTests.cpp | `AC-R-V-6.2 Given Calibration settings but envmod 1, Hook H4 applied on the sample where ...` | Voice | done (Voice branch) |
-| AC-R-V-7.1 | VoiceFilterTests.cpp | `AC-R-V-7.1 Given Calibration settings, then the ring decay rate measured per B.2 is 2.45 ...` | Voice | done (Voice branch) |
-| AC-R-V-8.1 | VoiceFilterTests.cpp | `AC-R-V-8.1 Given resonance 0, envmod 0, cutoff 0.5 and Hook H1 driving 1 mV sines, then ...` | Voice | done (Voice branch) |
-| AC-R-V-9.1 | VoiceFilterTests.cpp | `AC-R-V-9.1 Given cutoff 0.5 and a held Note without Accent at decay 1, then log2 of the ...` | Voice | done (Voice branch) |
-| AC-R-V-10.1 | VoiceEnvelopeTests.cpp | `AC-R-V-10.1 Given a held Note without Accent, then the ENV Probe exceeds 9.5 V within 1.2 ...` | Voice | done (Voice branch) |
-| AC-R-V-11.1 | VoiceEnvelopeTests.cpp | `AC-R-V-11.1 Given a Note held for 6 s without Accent, then the I_ctl Probe peaks at 48 uA ...` | Voice | done (Voice branch) |
-| AC-R-V-12.1 | VoiceEnvelopeTests.cpp | `AC-R-V-12.1 Given a Note without Accent, then the output first exceeds 1 % of its peak in ...` | Voice | done (Voice branch) |
-| AC-R-V-13.1 | VoiceEnvelopeTests.cpp | `AC-R-V-13.1 Given Cs G / N N played at tempo 120, then from 20 ms after Step 1's trigger ...` | Voice | done (Voice branch) |
-| AC-R-V-14.1 | VoiceEnvelopeTests.cpp | `AC-R-V-14.1 Given resonance 0, envmod 0, cutoff 1, decay 0.5, volume 0.3 and two C Notes ...` | Voice | done (Voice branch) |
-| AC-R-V-15.1 | VoiceEnvelopeTests.cpp | `AC-R-V-15.1 Given an Accented Note at accent 1, envmod 0, decay 1, then the I_f Probe peak ...` | Voice | done (Voice branch) |
-| AC-R-V-16.1 | VoiceFilterTests.cpp | `AC-R-V-16.1 Given resonance 0 and Hook H3 driving a 10 mV sine at VCFOUT, then the v3 ...` | Voice | done (Voice branch) |
-| AC-R-V-17.1 | VoiceOutputTests.cpp | `AC-R-V-17.1 Given an Accented C Note at accent 1, volume 1, cutoff 1, then the MIXOUT ...` | Voice | done (Voice branch; plugin-level re-check after sequencer integration) |
-| AC-R-V-18.1 | VoiceOutputTests.cpp | `AC-R-V-18.1 Given the demo Pattern Running and rendered for 4 s twice, then the outputs ...` | Voice | done (Voice branch; plugin-level re-check after sequencer integration) |
-| AC-R-V-19.1 | VoiceOutputTests.cpp | `AC-R-V-19.1 AC-R-V-1.1 to AC-R-V-16.1 pass at 44.1, 48 and 96 kHz.` | Voice | done (Voice branch) |
-| AC-R-V-20.1 | VoiceOutputTests.cpp | `AC-R-V-20.1 Given a Note sounding, when the plugin is re-prepared at 96 kHz, then the ...` | Voice | done (plugin-level variant re-verified with the real sequencer and MIDI) |
-| AC-N-1.1 | VoiceOutputTests.cpp | `AC-N-1.1 Given 192 kHz, the demo Pattern Running 2 s with seeded random block sizes 1 ...` | Voice | done (Voice branch; plugin-level re-check after sequencer integration) |
-| AC-N-2.1 | NonFunctionalTests.cpp | `AC-N-2.1 The two renders of N-2 each finish within 2.0 s. The test is a hidden Catch2 ...` | Core | done (`perf`, Release): demo 0.71 s, MIDI note + Stopped 0.55 s with the real sequencer and Voice |
-| AC-N-3.1 | NonFunctionalTests.cpp | `AC-N-3.1 During the first render of N-2, no heap allocation happens inside processBlock ...` | Core | done with the real sequencer and Voice (also checks the MIDI render); must stay green |
-| AC-N-4.1 | VoiceOutputTests.cpp | `AC-N-4.1 Given Square, cutoff 1, envmod 1, resonance 0 at 44.1 kHz and a Note at CV ...` | Voice | done (Voice branch) |
-| AC-N-5.1 | CTest `pluginval: VTB3 VST3/LV2` + `VTB3: AC-N-5.1 ...` (fixture entry, DECISIONS D-M-9) | `VTB3: AC-N-5.1 the template's pluginval tests pass for VTB3` | Hardening | done (VST3 and LV2 pass with MIDI; re-run after the Panel editor merges) |
-| AC-N-7.1 | EditorTests.cpp | `AC-N-7.1 The editor constructs within 500 ms (Release) and paints one frame into an ...` | Panel | done (linux-release and linux-asan) |
+| AC-R-V-1.1 | VoicePitchTests.cpp | `AC-R-V-1.1 Given tuning 0 and Notes at CV 1.000, 2.000, 2.750, 4.000, 5.000 V, then the ...` | Voice | done |
+| AC-R-V-2.1 | VoicePitchTests.cpp | `AC-R-V-2.1 Given a slide start from 2.000 V to 3.000 V, then CV is 2.631 V 22.0 ms after ...` | Voice | done |
+| AC-R-V-3.1 | VoicePitchTests.cpp | `AC-R-V-3.1 Given Saw at CV 2.750 V, then the SAW Probe has maximum 10.85 V and minimum ...` | Voice | done |
+| AC-R-V-4.1 | VoicePitchTests.cpp | `AC-R-V-4.1 Given Square at CV 1, 2, 3, 4, 5 V, then the fraction of each period for which ...` | Voice | done |
+| AC-R-V-5.1 | VoiceFilterTests.cpp | `AC-R-V-5.1 Given Calibration settings and a C Note, then the ring period measured per B.2 ...` | Voice | done |
+| AC-R-V-6.1 | VoiceFilterTests.cpp | `AC-R-V-6.1 Given the same with cutoff 0 and 1, then the ring frequency is 220 Hz and 2090 ...` | Voice | done |
+| AC-R-V-6.2 | VoiceFilterTests.cpp | `AC-R-V-6.2 Given Calibration settings but envmod 1, Hook H4 applied on the sample where ...` | Voice | done |
+| AC-R-V-7.1 | VoiceFilterTests.cpp | `AC-R-V-7.1 Given Calibration settings, then the ring decay rate measured per B.2 is 2.45 ...` | Voice | done |
+| AC-R-V-8.1 | VoiceFilterTests.cpp | `AC-R-V-8.1 Given resonance 0, envmod 0, cutoff 0.5 and Hook H1 driving 1 mV sines, then ...` | Voice | done |
+| AC-R-V-9.1 | VoiceFilterTests.cpp | `AC-R-V-9.1 Given cutoff 0.5 and a held Note without Accent at decay 1, then log2 of the ...` | Voice | done |
+| AC-R-V-10.1 | VoiceEnvelopeTests.cpp | `AC-R-V-10.1 Given a held Note without Accent, then the ENV Probe exceeds 9.5 V within 1.2 ...` | Voice | done |
+| AC-R-V-11.1 | VoiceEnvelopeTests.cpp | `AC-R-V-11.1 Given a Note held for 6 s without Accent, then the I_ctl Probe peaks at 48 uA ...` | Voice | done |
+| AC-R-V-12.1 | VoiceEnvelopeTests.cpp | `AC-R-V-12.1 Given a Note without Accent, then the output first exceeds 1 % of its peak in ...` | Voice | done |
+| AC-R-V-13.1 | VoiceEnvelopeTests.cpp, VoicePluginTests.cpp (`AC-R-V-13.1 (plugin) ...`) | `AC-R-V-13.1 Given Cs G / N N played at tempo 120, then from 20 ms after Step 1's trigger ...` | Voice | done |
+| AC-R-V-14.1 | VoiceEnvelopeTests.cpp | `AC-R-V-14.1 Given resonance 0, envmod 0, cutoff 1, decay 0.5, volume 0.3 and two C Notes ...` | Voice | done |
+| AC-R-V-15.1 | VoiceEnvelopeTests.cpp, VoicePluginTests.cpp (`AC-R-V-15.1 (plugin) ...`) | `AC-R-V-15.1 Given an Accented Note at accent 1, envmod 0, decay 1, then the I_f Probe peak ...` | Voice | done |
+| AC-R-V-16.1 | VoiceFilterTests.cpp | `AC-R-V-16.1 Given resonance 0 and Hook H3 driving a 10 mV sine at VCFOUT, then the v3 ...` | Voice | done |
+| AC-R-V-17.1 | VoiceOutputTests.cpp, VoicePluginTests.cpp (`AC-R-V-17.1 (plugin) ...`) | `AC-R-V-17.1 Given an Accented C Note at accent 1, volume 1, cutoff 1, then the MIXOUT ...` | Voice | done |
+| AC-R-V-18.1 | VoiceOutputTests.cpp, VoicePluginTests.cpp (`AC-R-V-18.1 (plugin) ...`) | `AC-R-V-18.1 Given the demo Pattern Running and rendered for 4 s twice, then the outputs ...` | Voice | done |
+| AC-R-V-19.1 | VoiceOutputTests.cpp | `AC-R-V-19.1 AC-R-V-1.1 to AC-R-V-16.1 pass at 44.1, 48 and 96 kHz.` | Voice | done |
+| AC-R-V-20.1 | VoiceOutputTests.cpp | `AC-R-V-20.1 Given a Note sounding, when the plugin is re-prepared at 96 kHz, then the ...` | Voice | done |
+| AC-N-1.1 | VoiceOutputTests.cpp, VoicePluginTests.cpp (`AC-N-1.1 (plugin) ...`) | `AC-N-1.1 Given 192 kHz, the demo Pattern Running 2 s with seeded random block sizes 1 ...` | Voice | done |
+| AC-N-2.1 | NonFunctionalTests.cpp | `AC-N-2.1 The two renders of N-2 each finish within 2.0 s. The test is a hidden Catch2 ...` | Core | done |
+| AC-N-3.1 | NonFunctionalTests.cpp | `AC-N-3.1 During the first render of N-2, no heap allocation happens inside processBlock ...` | Core | done |
+| AC-N-4.1 | VoiceOutputTests.cpp | `AC-N-4.1 Given Square, cutoff 1, envmod 1, resonance 0 at 44.1 kHz and a Note at CV ...` | Voice | done |
+| AC-N-5.1 | CTest `pluginval: VTB3 VST3/LV2` + `VTB3: AC-N-5.1 ...` (fixture entry, DECISIONS D-M-9) | `VTB3: AC-N-5.1 the template's pluginval tests pass for VTB3` | Hardening | done |
+| AC-N-7.1 | EditorTests.cpp | `AC-N-7.1 The editor constructs within 500 ms (Release) and paints one frame into an ...` | Panel | done |
 | AC-N-7.2 | EditorTests.cpp | `AC-N-7.2 The editor's refresh timer interval is between 16.7 ms and 33 ms; after an LED ...` | Panel | done |
 | AC-N-7.3 | EditorTests.cpp | `AC-N-7.3 Given the editor without a display and its key-state query reporting the key ...` | Panel | done |
 | AC-N-9.1 | StateTests.cpp | `AC-N-9.1 Given every Pattern and Measure at non-default values, the saved state is at ...` | Core | done |
-| AC-N-10.1 | VoiceOutputTests.cpp | `AC-N-10.1 Given 1 s at block size 1 with random parameter values every block, then 9 s ...` | Voice | done (plugin-level variant re-verified with the real sequencer and MIDI) |
+| AC-N-10.1 | VoiceOutputTests.cpp | `AC-N-10.1 Given 1 s at block size 1 with random parameter values every block, then 9 s ...` | Voice | done |
 | AC-N-14.1 | StateTests.cpp | `AC-N-14.1 Given an instance that was never prepared, setStateInformation with an edited ...` | Core | done |
 | AC-E-2.1 | EdgeCaseTests.cpp | `AC-E-2.1 Given Test Memory with I-A-2 all Rest selected and Running, when Pattern Key 1 ...` | Seq | done |
 | AC-E-3.1 | EdgeCaseTests.cpp | `AC-E-3.1 Given C D / N N N N played, then Steps 3 and 4 Latch 2.000 V.` | Seq | done |

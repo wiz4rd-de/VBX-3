@@ -10,7 +10,7 @@ target `develop`.
 `develop`. The content of the work is unaffected.
 **Spec:** KICKOFF "Repository rules".
 
-## D-2 Panel editor deferred
+## D-2 Panel editor deferred (superseded by D-P-1)
 **What:** Until the Panel slice, `createEditor()` returns `juce::GenericAudioProcessorEditor`.
 `JUCE_EDITOR_WANTS_KEYBOARD_FOCUS` is already set. The editor scale (R-UI-9) is held by the processor as an
 atomic (`setEditorScale`/`getEditorScale`, clamped to 50..200 %) so state save/load is final now.
@@ -146,7 +146,7 @@ Track's Run-on range.
 from a possibly stale snapshot and skipped R-TR-8 for test images.
 **Spec:** N-13, N-14, R-TR-8, R-STATE-2.
 
-## D-18 Deferred ADDING_A_PLUGIN test
+## D-18 Deferred ADDING_A_PLUGIN test (done: D-M-6)
 **What:** The "note start is sample-accurate" test of ADDING_A_PLUGIN section 4 is deferred to the MIDI slice
 (AC-R-MIDI-*), since VTB3 does not play MIDI notes in the foundation.
 **Spec:** ADDING_A_PLUGIN section 4, R-MIDI.
