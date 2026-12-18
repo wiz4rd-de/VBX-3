@@ -105,6 +105,7 @@ if(TEMPLATE_BUILD_TESTS)
         tests/VoicePitchTests.cpp
         tests/VoiceFilterTests.cpp
         tests/VoiceEnvelopeTests.cpp
+        tests/VoiceCalibrationTests.cpp
         tests/VoiceOutputTests.cpp)
 
     # Later slices (MIDI, outputs, edge cases, flows, editor).

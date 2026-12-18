@@ -73,11 +73,15 @@ struct RingResult
 
 /** B.2: C Note held 1 s, then at the next saw reset H2 holds VCFIN at 8.225 V; VCFOUT high-passed
     (4th-order Butterworth at 0.4 x nominal, min 60 Hz, zero phase). With `freezeAtEnvPeak`, H4 is
-    applied on the sample where ENV peaks after the trigger (AC-R-V-6.2). */
-inline RingResult ringMeasurement(double fs, const VoiceParameters& p, double nominalHz, bool freezeAtEnvPeak)
+    applied on the sample where ENV peaks after the trigger (AC-R-V-6.2).
+    With `trimmers` {TM3, G_RES} the Voice uses them instead of the stored B.1 constants. */
+inline RingResult ringMeasurement(double fs, const VoiceParameters& p, double nominalHz, bool freezeAtEnvPeak,
+                                  const std::pair<double, double>* trimmers = nullptr)
 {
     const auto run = [&](std::int64_t freezeAt, std::int64_t holdAt, std::int64_t total) {
         VoiceRig rig(fs, p);
+        if (trimmers != nullptr)
+            rig.useTrimmers(trimmers->first, trimmers->second);
         rig.hooks = [=](std::int64_t n, VoiceHooks& h) {
             if (freezeAt >= 0 && n >= freezeAt)
                 h.freezeEnvelopes = true;

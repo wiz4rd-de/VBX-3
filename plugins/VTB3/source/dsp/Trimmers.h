@@ -2,7 +2,7 @@
 
 // Virtual trimmers of Appendix B.1 that the model solves: TM3 (VCF) and G_RES (resonance loop
 // losses). They are solved offline per internal (oversampled) rate with the B.2 procedures (see
-// tests/VoiceCalibration.cpp, tag [.calibrate]) and stored here; no solve runs in prepare. Other
+// tests/VoiceCalibrationTests.cpp, tag [.calibrate]) and stored here; no solve runs in prepare. Other
 // internal rates use the constants of the nearest stored rate (N-1).
 
 #include <array>
