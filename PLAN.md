@@ -14,11 +14,11 @@ Order of KICKOFF step 1. "Owner" names the work stream that does it (see 3).
 | 3 | Filter and cutoff control, trimmers | A.6, A.7, B.1, B.2, R-V-5 to R-V-9, R-V-16 | AC-R-V-5.1, 6.1, 6.2, 7.1, 8.1, 9.1, 16.1 | Voice | planned |
 | 4 | Envelopes, accent, amplifier, output | A.8 to A.11, R-V-10, 11, 14, 15, 17, R-PAR-1, R-OUT-1 (signal) | AC-R-V-10.1, 11.1, 14.1, 15.1, 17.1, AC-R-PAR-1.1, AC-R-PAR-1.3 | Voice | planned |
 | 5 | Gate conditioning and slide; determinism, rates, aliasing | A.3 slide, A.9 gate/trigger, R-V-2, 12, 13, 18, 19, 20, N-1, N-4, N-10 | AC-R-V-2.1, 12.1, 13.1, 18.1, 19.1, 20.1, AC-N-1.1, AC-N-4.1, AC-N-10.1 | Voice | planned |
-| 6 | Clock and pattern playback, Pattern Play, LEDs | 7.1, R-CLK-1, R-CLK-4, 7.3, 7.6, 7.10, E-1 to E-7, E-22, E-24, E-29 | AC-R-MODE-*, SEL-*, RUN-1/2, CLK-1.*, CLK-4.1, SEQ-*, PP-*, LED-* (Pattern modes), AC-E-2.1, 3.1, 7.1, 8.1, 22.1, 24.1, 29.1 | Seq | planned |
-| 7 | Pattern Write and tap write, gestures | 7.0, 7.4, 7.5, E-8 to E-11, E-18, E-19 | AC-R-GEN-2.1, KEY-*, PW-*, TAPW-*, AC-E-18.1, 19.1 | Seq | planned |
-| 8 | Track Write and Track Play | 7.7 to 7.9, E-12 to E-16 | AC-R-TR-*, TW-*, TP-*, LED-* (Track modes), AC-E-14.1, 15.1 | Seq | planned |
-| 9 | MIDI and host sync, outputs | 7.11, R-CLK-2, R-CLK-3, R-RUN-3 (MIDI part), R-OUT-1, R-OUT-2 (bus values), R-OUT-4, E-20, E-21, E-25 | AC-R-MIDI-*, AC-R-CLK-2.*, 3.*, AC-R-RUN-3.1, AC-R-OUT-1.1, 2.1, 4.1, AC-E-20.1, 21.1, AC-F-10.1 | Seq (R-CLK-2/3), MIDI/IO | planned |
-| 10 | State load effects and Memory Reset | R-STATE-2 (Stop, cancel-release, CPU Gate off), F-9, F-11, E-23 | AC-R-STATE-2.1 (rest), AC-F-9.1, 9.2, AC-F-11.1 | Core + Seq | planned |
+| 6 | Clock and pattern playback, Pattern Play, LEDs | 7.1, R-CLK-1, R-CLK-4, 7.3, 7.6, 7.10, E-1 to E-7, E-22, E-24, E-29 | AC-R-MODE-*, SEL-*, RUN-1/2, CLK-1.*, CLK-4.1, SEQ-*, PP-*, LED-* (Pattern modes), AC-E-2.1, 3.1, 7.1, 8.1, 22.1, 24.1, 29.1 | Seq | done |
+| 7 | Pattern Write and tap write, gestures | 7.0, 7.4, 7.5, E-8 to E-11, E-18, E-19 | AC-R-GEN-2.1, KEY-*, PW-*, TAPW-*, AC-E-18.1, 19.1 | Seq | done |
+| 8 | Track Write and Track Play | 7.7 to 7.9, E-12 to E-16 | AC-R-TR-*, TW-*, TP-*, LED-* (Track modes), AC-E-14.1, 15.1 | Seq | done |
+| 9 | MIDI and host sync, outputs | 7.11, R-CLK-2, R-CLK-3, R-RUN-3 (MIDI part), R-OUT-1, R-OUT-2 (bus values), R-OUT-4, E-20, E-21, E-25 | AC-R-MIDI-*, AC-R-CLK-2.*, 3.*, AC-R-RUN-3.1, AC-R-OUT-1.1, 2.1, 4.1, AC-E-20.1, 21.1, AC-F-10.1 | Seq (R-CLK-2/3), MIDI/IO | R-CLK-2/3 part (Seq) done; MIDI/IO part planned |
+| 10 | State load effects and Memory Reset | R-STATE-2 (Stop, cancel-release, CPU Gate off), F-9, F-11, E-23 | AC-R-STATE-2.1 (rest), AC-F-9.1, 9.2, AC-F-11.1 | Core + Seq | done |
 | 11 | Panel editor | 5, 11, R-KEY-2 (editor side), N-7, F-1 to F-8 flows | AC-R-GEN-1.1, AC-N-7.1, 7.2, 7.3, AC-F-1.1 to 8.1 | Panel | planned |
 | 12 | Hardening | N-1 to N-5, N-10, N-12; demo.wav; README; REPORT | AC-N-2.1, 3.1, 5.1 (re-verify), sanitizer run, Standalone check | Hardening | planned |
 
@@ -343,7 +343,7 @@ passing test exists that covers the whole criterion.
 | AC-R-PAR-1.2 | VTB3Tests.cpp | `AC-R-PAR-1.2 The parameter list has exactly the 12 IDs of 4.5 in that order with those ...` | Core | done |
 | AC-R-PAR-1.3 | VoiceOutputTests.cpp | `AC-R-PAR-1.3 Given a held C Note, when waveform changes from Saw to Square at a block ...` | Voice | planned (slice 4) |
 | AC-R-STATE-1.1 | StateTests.cpp | `AC-R-STATE-1.1 Given an instance with edited Patterns in two Groups, an edited Track, D.C. ...` | Core | done |
-| AC-R-STATE-2.1 | StateTests.cpp | `AC-R-STATE-2.1 Given (a) Running in Pattern Play with RUN/STOP latched, and separately (b) ...` | Core + Seq | partial: random/foreign/newer and parameters-only parts done; Running, latched, sounding parts need the sequencer (slice 10) |
+| AC-R-STATE-2.1 | StateTests.cpp | `AC-R-STATE-2.1 Given (a) Running in Pattern Play with RUN/STOP latched, and separately (b) ...` | Core + Seq | done |
 | AC-R-STATE-2.2 | StateTests.cpp | `AC-R-STATE-2.2 Given edited Memory, when a VTB3 state of version 1 is loaded whose VTB3Memory ...` | Core | done |
 | AC-R-V-1.1 | VoicePitchTests.cpp | `AC-R-V-1.1 Given tuning 0 and Notes at CV 1.000, 2.000, 2.750, 4.000, 5.000 V, then the ...` | Voice | planned (slice 2) |
 | AC-R-V-2.1 | VoicePitchTests.cpp | `AC-R-V-2.1 Given a slide start from 2.000 V to 3.000 V, then CV is 2.631 V 22.0 ms after ...` | Voice | planned (slice 2) |
@@ -399,7 +399,7 @@ passing test exists that covers the whole criterion.
 | AC-F-6.1 | FlowTests.cpp | `AC-F-6.1 Given I-A-1 = D-1 and I-A-2 = D-2, following F-6 with fixture D-10 (Measures ...` | Flows | planned (slice 11, after slices 6 to 8) |
 | AC-F-7.1 | FlowTests.cpp | `AC-F-7.1 Following F-7 on that Track, then Measures play 1, 2, 3, 4, 1 with Step 1 CV ...` | Flows | planned (slice 11, after slices 6 to 8) |
 | AC-F-8.1 | FlowTests.cpp | `AC-F-8.1 Given Track 1 = A-1, A-2, A-3, A-4, A-5 (Shift 0), D.C. 5, Segno 1, Track ...` | Flows | planned (slice 11, after slices 6 to 8) |
-| AC-F-9.1 | FlowTests.cpp | `AC-F-9.1 Given edited Memory, when Reset Memory is confirmed through the controller, ...` | Seq | planned (slice 10) |
-| AC-F-9.2 | FlowTests.cpp | `AC-F-9.2 Given Pattern Write, Pitch Submode with pitch pointer 5, when Reset Memory is ...` | Seq | planned (slice 10) |
+| AC-F-9.1 | FlowTests.cpp | `AC-F-9.1 Given edited Memory, when Reset Memory is confirmed through the controller, ...` | Seq | done |
+| AC-F-9.2 | FlowTests.cpp | `AC-F-9.2 Given Pattern Write, Pitch Submode with pitch pointer 5, when Reset Memory is ...` | Seq | done |
 | AC-F-10.1 | MidiTests.cpp | `AC-F-10.1 Given Stopped, when note-on 36 at sample 0, note-on 43 at 4800, note-off 36 at ...` | MIDI/IO | planned (slice 9) |
-| AC-F-11.1 | StateTests.cpp | `AC-F-11.1 Covered by AC-R-STATE-1.1 and AC-R-STATE-2.1 run through the plugin's ...` | Core + Seq | planned (slice 10) |
+| AC-F-11.1 | StateTests.cpp | `AC-F-11.1 Covered by AC-R-STATE-1.1 and AC-R-STATE-2.1 run through the plugin's ...` | Core + Seq | done |

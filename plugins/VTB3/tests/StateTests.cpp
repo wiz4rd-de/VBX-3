@@ -1,11 +1,14 @@
 // R-STATE-1, R-STATE-2, N-9, N-14: plugin state format, validation and threading.
 
+#include "SeqTestSupport.h"
 #include "support/Fixtures.h"
 #include "support/TestController.h"
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <chrono>
+#include <cmath>
 
 using namespace vtb3;
 using namespace vtb3::test;
@@ -293,4 +296,96 @@ TEST_CASE("AC-N-14.1 set and get state on a never-prepared instance without proc
         CHECK(setDone - start <= std::chrono::milliseconds(50));
         CHECK(getDone - setDone <= std::chrono::milliseconds(50));
     }
+}
+
+namespace
+{
+/** Loads `state` at the next block start and checks R-STATE-2 for a sounding sequencer: Stopped, Normal,
+    nothing held or latched, CPU Gate off on the load sample, output below 1e-3 from 500 ms later on. */
+void checkLoadStopsAndSilences(TestController& c, SeqRecorder& r, const juce::MemoryBlock& state)
+{
+    const auto loadSample = c.now();
+    REQUIRE(r.at(loadSample - 1).gate);
+    loadState(c.processor(), state);
+    c.render(64);
+    CHECK_FALSE(r.at(loadSample).gate);
+    c.renderUntil(loadSample + c.samples(0.5));
+    const auto tail = c.render(48000);
+    c.setInstrumentation(nullptr);
+
+    const auto s = c.state();
+    CHECK_FALSE(s.running);
+    CHECK(s.submode == Submode::normal);
+    CHECK(s.heldControls == 0);
+    for (int i = 0; i < numControls; ++i)
+    {
+        CAPTURE(i);
+        CHECK_FALSE(c.processor().getPanelInput().isLatched(controlFromIndex(i)));
+        CHECK_FALSE(c.processor().getPanelInput().isHeld(controlFromIndex(i)));
+    }
+    for (std::int64_t t = loadSample; t < c.now(); ++t)
+        if (r.at(t).gate)
+        {
+            FAIL_CHECK("CPU Gate on after the load at sample " << t);
+            break;
+        }
+    float peak = 0.0f;
+    for (int ch = 0; ch < 2; ++ch)
+        for (int i = 0; i < tail.getNumSamples(); ++i)
+            peak = std::max(peak, std::abs(tail.getSample(ch, i)));
+    CHECK(peak < 1e-3f);
+}
+} // namespace
+
+TEST_CASE("AC-R-STATE-2.1 a load while Running with RUN/STOP latched stops and releases", "[state][seq]")
+{
+    const auto freshState = saveState(TestController().processor());
+    TestController c;
+    SeqRecorder r(48000 * 3);
+    c.setInstrumentation(&r);
+    c.latch(Control::runStop, 1024);
+    // Demo Step 1 is a Note: CPU Gate is on during the first Step after its on-window.
+    c.renderUntil(1024 + 480 + 1024);
+    REQUIRE(c.state().running);
+    REQUIRE(c.processor().getPanelInput().isLatched(Control::runStop));
+    checkLoadStopsAndSilences(c, r, freshState);
+}
+
+TEST_CASE("AC-R-STATE-2.1 a load in Pitch Submode with a latched sounding Note Key stops the sound", "[state][seq]")
+{
+    const auto freshState = saveState(TestController().processor());
+    TestController c;
+    setMode(c, Mode::patternWrite);
+    SeqRecorder r(48000 * 3);
+    c.setInstrumentation(&r);
+    c.press(Control::pitchMode, 500);
+    c.latch(Control::noteA, 1000);
+    c.renderUntil(4096);
+    REQUIRE(c.state().submode == Submode::pitch);
+    REQUIRE(c.processor().getPanelInput().isLatched(Control::noteA));
+    checkLoadStopsAndSilences(c, r, freshState);
+    CHECK(c.state().effectiveMode == Mode::patternPlay); // the Fresh state's `mode`
+}
+
+TEST_CASE("AC-F-11.1 a host session saves and restores through get/setStateInformation", "[state][seq][flow]")
+{
+    TestController a;
+    a.editMemory(applyEdits);
+    setNonDefaultParameters(a.processor());
+    a.setEditorScale(150.0);
+    a.render(64);
+    const auto saved = saveState(a.processor());
+
+    TestController b;
+    b.press(Control::runStop, 1024);
+    b.renderUntil(4800);
+    REQUIRE(b.state().running);
+    loadState(b.processor(), saved);
+    b.render(640);
+    CHECK(b.memory() == expectedEditedMemory());
+    CHECK(b.panel() == expectedEditedPanel());
+    CHECK(b.processor().getEditorScale() == 150.0);
+    CHECK(saveState(b.processor()) == saved);
+    CHECK_FALSE(b.state().running);
+    CHECK(b.state().submode == Submode::normal);
 }
