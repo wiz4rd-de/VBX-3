@@ -254,19 +254,25 @@ TEST_CASE("AC-R-V-20.1 (plugin) Given a Note sounding, when the plugin is re-pre
           "within 1e-6 of zero for the first 100 ms",
           "[voice]")
 {
-    // Through the processor: a MIDI C (note 36, R-MIDI-1) held across the re-prepare. Meaningful once
-    // the sequencer stream handles MIDI; until then the Voice-level test above carries the criterion.
+    // Through the processor: a MIDI C (note 36, R-MIDI-1) held across the re-prepare (E-22 releases it).
     TestController c;
     c.setParameter(params::volume, 1.0f);
     c.noteOn(36, 100, 0);
-    c.render(static_cast<int>(c.samples(0.3)));
+    const auto before = c.render(static_cast<int>(c.samples(0.3)));
+    double peakBefore = 0.0;
+    for (int i = before.getNumSamples() / 2; i < before.getNumSamples(); ++i)
+        peakBefore = std::max(peakBefore, std::abs(static_cast<double>(before.getSample(0, i))));
+    REQUIRE(peakBefore > 0.05); // the Note is sounding
+    REQUIRE(c.state().heldMidiNotes != 0);
     c.reprepare(96000.0, { 64 });
     const auto out = c.render(9600);
     double peakOut = 0.0;
     for (int ch = 0; ch < 2; ++ch)
         for (int i = 0; i < out.getNumSamples(); ++i)
             peakOut = std::max(peakOut, std::abs(static_cast<double>(out.getSample(ch, i))));
+    report("R-V-20 plugin output peak 100 ms after re-prepare", 96000.0, peakOut, "");
     CHECK(peakOut <= 1e-6);
+    CHECK(c.state().heldMidiNotes == 0);
 }
 
 // ---- N-1, N-4, N-10 ----------------------------------------------------------------------------------
