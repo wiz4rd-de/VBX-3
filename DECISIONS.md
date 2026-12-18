@@ -141,3 +141,54 @@ VCA, output, CV/Gate bus values) belongs to `dsp::Voice`. The DAC voltage is `(c
 (`dacVolts`).
 **Why:** Lets the Voice and the sequencer be built and tested in parallel with no shared code but one header.
 **Spec:** Appendix A/B, R-V-*, 7.x.
+
+## D-V-1 Voice numerical method
+**What:** The A.9 gate, trigger, MEG and VEG network and the A.7/A.8 cutoff and accent networks run at the host
+rate (trapezoidal rule, Newton per block of unknowns, block Gauss-Seidel between the three A.9 blocks). The VCO,
+the A.5 shaper, the ladder with its full resonance loop, the VCA and the mixer run at the internal rate
+host x round(192 kHz / host) (4x at 44.1/48, 2x at 88.2/96, 1x at 176.4/192), trapezoidal rule with Newton on
+y1..y4 per internal sample, then a Kaiser-window FIR decimator (100 dB, pass band to 20 kHz) and the output
+high-pass at the host rate. The saw reset and the SQR step the shaper produces at that reset are band-limited
+with a 2-point polyBLEP (sub-sample reset time, step height taken from the shaper), as A.12 suggests. I_f is
+interpolated to the internal rate in the log domain, I_ctl linearly. Probes of internal-rate nodes are the
+value at the internal sample that coincides with the host sample (N-8). Newton loops stop early once the update
+is below 3e-5 (ladder, normalised states) or 2e-6 V (A.9), with first-order correction of the nonlinear terms.
+VQ9 is computed as VREF/2 + 0.60 V (3.2667 V; the table rounds it to 3.27 V).
+**Why:** Meets every R-V criterion at 44.1, 48 and 96 kHz, N-4 at -80.7 dB and N-2 with margin (Voice alone
+0.75 to 0.80 s for 10 s of the demo Pattern).
+**Spec:** 14, A.12, N-2, N-4, N-8.
+
+## D-V-2 B.1 trimmer constants
+**What:** TM3 and G_RES are stored per internal rate in `source/dsp/Trimmers.h`: 176.4 kHz TM3 103888.4 ohm,
+G_RES 0.77164; 192 kHz TM3 103892.5 ohm, G_RES 0.77171. Other internal rates use the nearest set (N-1). They
+were solved with the B.2 ring procedures at Calibration settings (alternating secant solves until both move by
+less than 0.01 %); the hidden test `VTB3 Voice: solve the B.1 trimmers TM3 and G_RES` (`[.calibrate]`)
+reproduces them.
+**Spec:** B.1, B.2, R-V-5, R-V-7, N-1.
+
+## D-V-3 GATE leakage on the CV/Gate bus
+**What:** The Ebers-Moll model leaves a reverse leakage of about 2 I_S through Q36 at rest, about 0.4 nV at
+GATE. The GATE Probe reports the model value; the CV/Gate bus value (`VoiceOutput::gateVolts`) is 0 while GATE
+is at or below 1 uV.
+**Why:** GATE OUT is GATE through 1 k and a diode (Appendix C); the bus must read exactly 0 V without a Note
+(foundation test "silence without notes", R-OUT-2). Nothing in the circuit model changes.
+**Spec:** R-OUT-2, A.9, Appendix C.
+
+## D-V-4 N-4 harmonic reference
+**What:** AC-N-4.1 excludes the bins within 3 Hz of k x f0 where f0 is the fundamental measured from the SAW
+Probe over the analysis window (B.2 procedure), and separately checks f0 = 523.25 Hz within 2 cents
+(measured 523.252 Hz).
+**Why:** N-4 says "a harmonic of the fundamental"; R-V-1 allows 2 cents, which is up to 23 Hz at the 38th
+harmonic, so a fixed 523.25 Hz grid could misclassify harmonics. With the measured f0 the check is exact.
+**Spec:** N-4, AC-N-4.1, R-V-1.
+
+## D-V-5 Voice tests without the sequencer
+**What:** The Voice ACs drive `vtb3::Voice` directly (`tests/VoiceRig.h`). "The demo Pattern Running" is the
+demo Pattern's ControlFrame stream synthesised by `PatternScript` at 120 BPM (Ticks at run start + 10 ms,
+Latch/gate-on 1.0 ms and gate-off 2.35 ms after the Service Tick, slides and ties per R-SEQ-5..8); MIDI-held
+Notes are Latch and CPU Gate on the same sample. AC-N-10.1 uses random ControlFrames for the Panel presses;
+AC-N-10.1 and AC-R-V-20.1 also have plugin-level variants (TestController with random presses, MIDI note
+held across a re-prepare) that become meaningful once the sequencer plays Notes. AC-R-V-19.1 runs each R-V
+check as its own test case at 44.1 and 96 kHz (48 kHz is the R-V tests themselves; R-V-6's envmod part runs at
+all three rates in AC-R-V-6.2). A hidden `[.perf]` test times the Voice alone on the synthesised demo.
+**Spec:** 13 (Voice criteria), R-V-19, N-2, N-10.

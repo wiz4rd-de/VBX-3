@@ -10,10 +10,10 @@ Order of KICKOFF step 1. "Owner" names the work stream that does it (see 3).
 | # | Slice | Rules | Acceptance criteria | Owner | Status |
 |---|---|---|---|---|---|
 | 1 | Scaffold, parameters, state format, engine, threading, test interface | 4.1 to 4.5, R-OUT-2, R-OUT-3, R-STATE-1, R-STATE-2 (format and validation), R-GEN-1/2 (event transport and order), N-8, N-9, N-13, N-14, E-28 | AC-R-PAR-1.2, AC-R-OUT-3.1, AC-R-STATE-1.1, AC-R-STATE-2.2, AC-R-STATE-2.1 (part), AC-N-9.1, AC-N-14.1, AC-E-28.1, AC-N-3.1 and AC-N-2.1 infrastructure | Core | done |
-| 2 | Pitch CV, oscillator, wave shaper | A.1 to A.5, A.13, R-V-1, R-V-3, R-V-4, R-PAR-1 (smoothers) | AC-R-V-1.1, AC-R-V-3.1, AC-R-V-4.1 | Voice | planned |
-| 3 | Filter and cutoff control, trimmers | A.6, A.7, B.1, B.2, R-V-5 to R-V-9, R-V-16 | AC-R-V-5.1, 6.1, 6.2, 7.1, 8.1, 9.1, 16.1 | Voice | planned |
-| 4 | Envelopes, accent, amplifier, output | A.8 to A.11, R-V-10, 11, 14, 15, 17, R-PAR-1, R-OUT-1 (signal) | AC-R-V-10.1, 11.1, 14.1, 15.1, 17.1, AC-R-PAR-1.1, AC-R-PAR-1.3 | Voice | planned |
-| 5 | Gate conditioning and slide; determinism, rates, aliasing | A.3 slide, A.9 gate/trigger, R-V-2, 12, 13, 18, 19, 20, N-1, N-4, N-10 | AC-R-V-2.1, 12.1, 13.1, 18.1, 19.1, 20.1, AC-N-1.1, AC-N-4.1, AC-N-10.1 | Voice | planned |
+| 2 | Pitch CV, oscillator, wave shaper | A.1 to A.5, A.13, R-V-1, R-V-3, R-V-4, R-PAR-1 (smoothers) | AC-R-V-1.1, AC-R-V-3.1, AC-R-V-4.1 | Voice | done |
+| 3 | Filter and cutoff control, trimmers | A.6, A.7, B.1, B.2, R-V-5 to R-V-9, R-V-16 | AC-R-V-5.1, 6.1, 6.2, 7.1, 8.1, 9.1, 16.1 | Voice | done |
+| 4 | Envelopes, accent, amplifier, output | A.8 to A.11, R-V-10, 11, 14, 15, 17, R-PAR-1, R-OUT-1 (signal) | AC-R-V-10.1, 11.1, 14.1, 15.1, 17.1, AC-R-PAR-1.1, AC-R-PAR-1.3 | Voice | done |
+| 5 | Gate conditioning and slide; determinism, rates, aliasing | A.3 slide, A.9 gate/trigger, R-V-2, 12, 13, 18, 19, 20, N-1, N-4, N-10 | AC-R-V-2.1, 12.1, 13.1, 18.1, 19.1, 20.1, AC-N-1.1, AC-N-4.1, AC-N-10.1 | Voice | done |
 | 6 | Clock and pattern playback, Pattern Play, LEDs | 7.1, R-CLK-1, R-CLK-4, 7.3, 7.6, 7.10, E-1 to E-7, E-22, E-24, E-29 | AC-R-MODE-*, SEL-*, RUN-1/2, CLK-1.*, CLK-4.1, SEQ-*, PP-*, LED-* (Pattern modes), AC-E-2.1, 3.1, 7.1, 8.1, 22.1, 24.1, 29.1 | Seq | planned |
 | 7 | Pattern Write and tap write, gestures | 7.0, 7.4, 7.5, E-8 to E-11, E-18, E-19 | AC-R-GEN-2.1, KEY-*, PW-*, TAPW-*, AC-E-18.1, 19.1 | Seq | planned |
 | 8 | Track Write and Track Play | 7.7 to 7.9, E-12 to E-16 | AC-R-TR-*, TW-*, TP-*, LED-* (Track modes), AC-E-14.1, 15.1 | Seq | planned |
@@ -339,43 +339,43 @@ passing test exists that covers the whole criterion.
 | AC-R-OUT-2.1 | MidiTests.cpp | `AC-R-OUT-2.1 Given the CV/Gate bus enabled and C held in Pitch Submode, then channel 1 is ...` | MIDI/IO | planned (slice 9) |
 | AC-R-OUT-3.1 | VTB3Tests.cpp | `AC-R-OUT-3.1 The reported latency is 0 at 44.1, 48 and 96 kHz.` | Core | done |
 | AC-R-OUT-4.1 | MidiTests.cpp | `AC-R-OUT-4.1 Given sync Host and Running on a playing transport, when 1 s is rendered ...` | MIDI/IO | planned (slice 9) |
-| AC-R-PAR-1.1 | VoiceOutputTests.cpp | `AC-R-PAR-1.1 Given a held C Note with Hook H4 applied 100 ms after the trigger, when volume ...` | Voice | planned (slice 4) |
+| AC-R-PAR-1.1 | VoiceOutputTests.cpp | `AC-R-PAR-1.1 Given a held C Note with Hook H4 applied 100 ms after the trigger, when volume ...` | Voice | done (Voice branch) |
 | AC-R-PAR-1.2 | VTB3Tests.cpp | `AC-R-PAR-1.2 The parameter list has exactly the 12 IDs of 4.5 in that order with those ...` | Core | done |
-| AC-R-PAR-1.3 | VoiceOutputTests.cpp | `AC-R-PAR-1.3 Given a held C Note, when waveform changes from Saw to Square at a block ...` | Voice | planned (slice 4) |
+| AC-R-PAR-1.3 | VoiceOutputTests.cpp | `AC-R-PAR-1.3 Given a held C Note, when waveform changes from Saw to Square at a block ...` | Voice | done (Voice branch) |
 | AC-R-STATE-1.1 | StateTests.cpp | `AC-R-STATE-1.1 Given an instance with edited Patterns in two Groups, an edited Track, D.C. ...` | Core | done |
 | AC-R-STATE-2.1 | StateTests.cpp | `AC-R-STATE-2.1 Given (a) Running in Pattern Play with RUN/STOP latched, and separately (b) ...` | Core + Seq | partial: random/foreign/newer and parameters-only parts done; Running, latched, sounding parts need the sequencer (slice 10) |
 | AC-R-STATE-2.2 | StateTests.cpp | `AC-R-STATE-2.2 Given edited Memory, when a VTB3 state of version 1 is loaded whose VTB3Memory ...` | Core | done |
-| AC-R-V-1.1 | VoicePitchTests.cpp | `AC-R-V-1.1 Given tuning 0 and Notes at CV 1.000, 2.000, 2.750, 4.000, 5.000 V, then the ...` | Voice | planned (slice 2) |
-| AC-R-V-2.1 | VoicePitchTests.cpp | `AC-R-V-2.1 Given a slide start from 2.000 V to 3.000 V, then CV is 2.631 V 22.0 ms after ...` | Voice | planned (slice 2) |
-| AC-R-V-3.1 | VoicePitchTests.cpp | `AC-R-V-3.1 Given Saw at CV 2.750 V, then the SAW Probe has maximum 10.85 V and minimum ...` | Voice | planned (slice 2) |
-| AC-R-V-4.1 | VoicePitchTests.cpp | `AC-R-V-4.1 Given Square at CV 1, 2, 3, 4, 5 V, then the fraction of each period for which ...` | Voice | planned (slice 2) |
-| AC-R-V-5.1 | VoiceFilterTests.cpp | `AC-R-V-5.1 Given Calibration settings and a C Note, then the ring period measured per B.2 ...` | Voice | planned (slice 3) |
-| AC-R-V-6.1 | VoiceFilterTests.cpp | `AC-R-V-6.1 Given the same with cutoff 0 and 1, then the ring frequency is 220 Hz and 2090 ...` | Voice | planned (slice 3) |
-| AC-R-V-6.2 | VoiceFilterTests.cpp | `AC-R-V-6.2 Given Calibration settings but envmod 1, Hook H4 applied on the sample where ...` | Voice | planned (slice 3) |
-| AC-R-V-7.1 | VoiceFilterTests.cpp | `AC-R-V-7.1 Given Calibration settings, then the ring decay rate measured per B.2 is 2.45 ...` | Voice | planned (slice 3) |
-| AC-R-V-8.1 | VoiceFilterTests.cpp | `AC-R-V-8.1 Given resonance 0, envmod 0, cutoff 0.5 and Hook H1 driving 1 mV sines, then ...` | Voice | planned (slice 3) |
-| AC-R-V-9.1 | VoiceFilterTests.cpp | `AC-R-V-9.1 Given cutoff 0.5 and a held Note without Accent at decay 1, then log2 of the ...` | Voice | planned (slice 3) |
-| AC-R-V-10.1 | VoiceEnvelopeTests.cpp | `AC-R-V-10.1 Given a held Note without Accent, then the ENV Probe exceeds 9.5 V within 1.2 ...` | Voice | planned (slice 4) |
-| AC-R-V-11.1 | VoiceEnvelopeTests.cpp | `AC-R-V-11.1 Given a Note held for 6 s without Accent, then the I_ctl Probe peaks at 48 uA ...` | Voice | planned (slice 4) |
-| AC-R-V-12.1 | VoiceEnvelopeTests.cpp | `AC-R-V-12.1 Given a Note without Accent, then the output first exceeds 1 % of its peak in ...` | Voice | planned (slice 5) |
-| AC-R-V-13.1 | VoiceEnvelopeTests.cpp | `AC-R-V-13.1 Given Cs G / N N played at tempo 120, then from 20 ms after Step 1's trigger ...` | Voice | planned (slice 5) |
-| AC-R-V-14.1 | VoiceEnvelopeTests.cpp | `AC-R-V-14.1 Given resonance 0, envmod 0, cutoff 1, decay 0.5, volume 0.3 and two C Notes ...` | Voice | planned (slice 4) |
-| AC-R-V-15.1 | VoiceEnvelopeTests.cpp | `AC-R-V-15.1 Given an Accented Note at accent 1, envmod 0, decay 1, then the I_f Probe peak ...` | Voice | planned (slice 4) |
-| AC-R-V-16.1 | VoiceFilterTests.cpp | `AC-R-V-16.1 Given resonance 0 and Hook H3 driving a 10 mV sine at VCFOUT, then the v3 ...` | Voice | planned (slice 3) |
-| AC-R-V-17.1 | VoiceOutputTests.cpp | `AC-R-V-17.1 Given an Accented C Note at accent 1, volume 1, cutoff 1, then the MIXOUT ...` | Voice | planned (slice 4; V-18/19/20: slice 5) |
-| AC-R-V-18.1 | VoiceOutputTests.cpp | `AC-R-V-18.1 Given the demo Pattern Running and rendered for 4 s twice, then the outputs ...` | Voice | planned (slice 4; V-18/19/20: slice 5) |
-| AC-R-V-19.1 | VoiceOutputTests.cpp | `AC-R-V-19.1 AC-R-V-1.1 to AC-R-V-16.1 pass at 44.1, 48 and 96 kHz.` | Voice | planned (slice 4; V-18/19/20: slice 5) |
-| AC-R-V-20.1 | VoiceOutputTests.cpp | `AC-R-V-20.1 Given a Note sounding, when the plugin is re-prepared at 96 kHz, then the ...` | Voice | planned (slice 4; V-18/19/20: slice 5) |
-| AC-N-1.1 | VoiceOutputTests.cpp | `AC-N-1.1 Given 192 kHz, the demo Pattern Running 2 s with seeded random block sizes 1 ...` | Voice | planned (slice 5; full check after slice 6) |
+| AC-R-V-1.1 | VoicePitchTests.cpp | `AC-R-V-1.1 Given tuning 0 and Notes at CV 1.000, 2.000, 2.750, 4.000, 5.000 V, then the ...` | Voice | done (Voice branch) |
+| AC-R-V-2.1 | VoicePitchTests.cpp | `AC-R-V-2.1 Given a slide start from 2.000 V to 3.000 V, then CV is 2.631 V 22.0 ms after ...` | Voice | done (Voice branch) |
+| AC-R-V-3.1 | VoicePitchTests.cpp | `AC-R-V-3.1 Given Saw at CV 2.750 V, then the SAW Probe has maximum 10.85 V and minimum ...` | Voice | done (Voice branch) |
+| AC-R-V-4.1 | VoicePitchTests.cpp | `AC-R-V-4.1 Given Square at CV 1, 2, 3, 4, 5 V, then the fraction of each period for which ...` | Voice | done (Voice branch) |
+| AC-R-V-5.1 | VoiceFilterTests.cpp | `AC-R-V-5.1 Given Calibration settings and a C Note, then the ring period measured per B.2 ...` | Voice | done (Voice branch) |
+| AC-R-V-6.1 | VoiceFilterTests.cpp | `AC-R-V-6.1 Given the same with cutoff 0 and 1, then the ring frequency is 220 Hz and 2090 ...` | Voice | done (Voice branch) |
+| AC-R-V-6.2 | VoiceFilterTests.cpp | `AC-R-V-6.2 Given Calibration settings but envmod 1, Hook H4 applied on the sample where ...` | Voice | done (Voice branch) |
+| AC-R-V-7.1 | VoiceFilterTests.cpp | `AC-R-V-7.1 Given Calibration settings, then the ring decay rate measured per B.2 is 2.45 ...` | Voice | done (Voice branch) |
+| AC-R-V-8.1 | VoiceFilterTests.cpp | `AC-R-V-8.1 Given resonance 0, envmod 0, cutoff 0.5 and Hook H1 driving 1 mV sines, then ...` | Voice | done (Voice branch) |
+| AC-R-V-9.1 | VoiceFilterTests.cpp | `AC-R-V-9.1 Given cutoff 0.5 and a held Note without Accent at decay 1, then log2 of the ...` | Voice | done (Voice branch) |
+| AC-R-V-10.1 | VoiceEnvelopeTests.cpp | `AC-R-V-10.1 Given a held Note without Accent, then the ENV Probe exceeds 9.5 V within 1.2 ...` | Voice | done (Voice branch) |
+| AC-R-V-11.1 | VoiceEnvelopeTests.cpp | `AC-R-V-11.1 Given a Note held for 6 s without Accent, then the I_ctl Probe peaks at 48 uA ...` | Voice | done (Voice branch) |
+| AC-R-V-12.1 | VoiceEnvelopeTests.cpp | `AC-R-V-12.1 Given a Note without Accent, then the output first exceeds 1 % of its peak in ...` | Voice | done (Voice branch) |
+| AC-R-V-13.1 | VoiceEnvelopeTests.cpp | `AC-R-V-13.1 Given Cs G / N N played at tempo 120, then from 20 ms after Step 1's trigger ...` | Voice | done (Voice branch) |
+| AC-R-V-14.1 | VoiceEnvelopeTests.cpp | `AC-R-V-14.1 Given resonance 0, envmod 0, cutoff 1, decay 0.5, volume 0.3 and two C Notes ...` | Voice | done (Voice branch) |
+| AC-R-V-15.1 | VoiceEnvelopeTests.cpp | `AC-R-V-15.1 Given an Accented Note at accent 1, envmod 0, decay 1, then the I_f Probe peak ...` | Voice | done (Voice branch) |
+| AC-R-V-16.1 | VoiceFilterTests.cpp | `AC-R-V-16.1 Given resonance 0 and Hook H3 driving a 10 mV sine at VCFOUT, then the v3 ...` | Voice | done (Voice branch) |
+| AC-R-V-17.1 | VoiceOutputTests.cpp | `AC-R-V-17.1 Given an Accented C Note at accent 1, volume 1, cutoff 1, then the MIXOUT ...` | Voice | done (Voice branch; plugin-level re-check after sequencer integration) |
+| AC-R-V-18.1 | VoiceOutputTests.cpp | `AC-R-V-18.1 Given the demo Pattern Running and rendered for 4 s twice, then the outputs ...` | Voice | done (Voice branch; plugin-level re-check after sequencer integration) |
+| AC-R-V-19.1 | VoiceOutputTests.cpp | `AC-R-V-19.1 AC-R-V-1.1 to AC-R-V-16.1 pass at 44.1, 48 and 96 kHz.` | Voice | done (Voice branch) |
+| AC-R-V-20.1 | VoiceOutputTests.cpp | `AC-R-V-20.1 Given a Note sounding, when the plugin is re-prepared at 96 kHz, then the ...` | Voice | done (Voice branch; plugin-level re-check after sequencer integration) |
+| AC-N-1.1 | VoiceOutputTests.cpp | `AC-N-1.1 Given 192 kHz, the demo Pattern Running 2 s with seeded random block sizes 1 ...` | Voice | done (Voice branch; plugin-level re-check after sequencer integration) |
 | AC-N-2.1 | NonFunctionalTests.cpp | `AC-N-2.1 The two renders of N-2 each finish within 2.0 s. The test is a hidden Catch2 ...` | Core | registered (`perf`, Release); passes with placeholders; re-verify (slice 12) |
 | AC-N-3.1 | NonFunctionalTests.cpp | `AC-N-3.1 During the first render of N-2, no heap allocation happens inside processBlock ...` | Core | passes with placeholders; must stay green (slice 12) |
-| AC-N-4.1 | VoiceOutputTests.cpp | `AC-N-4.1 Given Square, cutoff 1, envmod 1, resonance 0 at 44.1 kHz and a Note at CV ...` | Voice | planned (slice 5) |
+| AC-N-4.1 | VoiceOutputTests.cpp | `AC-N-4.1 Given Square, cutoff 1, envmod 1, resonance 0 at 44.1 kHz and a Note at CV ...` | Voice | done (Voice branch) |
 | AC-N-5.1 | CTest `pluginval: VTB3 VST3/LV2` | `AC-N-5.1 The template's pluginval tests pass for VTB3.` | Hardening | partial: pluginval passes; ID-named CTest alias planned (slice 12) |
 | AC-N-7.1 | EditorTests.cpp | `AC-N-7.1 The editor constructs within 500 ms (Release) and paints one frame into an ...` | Panel | planned (slice 11) |
 | AC-N-7.2 | EditorTests.cpp | `AC-N-7.2 The editor's refresh timer interval is between 16.7 ms and 33 ms; after an LED ...` | Panel | planned (slice 11) |
 | AC-N-7.3 | EditorTests.cpp | `AC-N-7.3 Given the editor without a display and its key-state query reporting the key ...` | Panel | planned (slice 11) |
 | AC-N-9.1 | StateTests.cpp | `AC-N-9.1 Given every Pattern and Measure at non-default values, the saved state is at ...` | Core | done |
-| AC-N-10.1 | VoiceOutputTests.cpp | `AC-N-10.1 Given 1 s at block size 1 with random parameter values every block, then 9 s ...` | Voice | planned (slice 5; full check after slice 6) |
+| AC-N-10.1 | VoiceOutputTests.cpp | `AC-N-10.1 Given 1 s at block size 1 with random parameter values every block, then 9 s ...` | Voice | done (Voice branch; plugin-level re-check after sequencer integration) |
 | AC-N-14.1 | StateTests.cpp | `AC-N-14.1 Given an instance that was never prepared, setStateInformation with an edited ...` | Core | done |
 | AC-E-2.1 | EdgeCaseTests.cpp | `AC-E-2.1 Given Test Memory with I-A-2 all Rest selected and Running, when Pattern Key 1 ...` | Seq | planned (slice 6 to 8) |
 | AC-E-3.1 | EdgeCaseTests.cpp | `AC-E-3.1 Given C D / N N N N played, then Steps 3 and 4 Latch 2.000 V.` | Seq | planned (slice 6 to 8) |
