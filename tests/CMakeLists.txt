@@ -8,6 +8,7 @@ juce_add_console_app(TemplateSharedTests PRODUCT_NAME "TemplateSharedTests")
 target_sources(TemplateSharedTests PRIVATE
     shared/StateVersioningTests.cpp
     shared/SpscQueueTests.cpp
+    shared/OfflineRendererTests.cpp
     "${TEMPLATE_TEST_MAIN}")
 target_compile_definitions(TemplateSharedTests PRIVATE
     JUCE_WEB_BROWSER=0
