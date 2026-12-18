@@ -1,54 +1,56 @@
 #pragma once
 
-#include "Voice.h"
+#include "Parameters.h"
+#include "core/Instrumentation.h"
+#include "engine/Engine.h"
+#include "engine/PanelEventQueue.h"
+#include "engine/PanelInput.h"
+#include "engine/Snapshot.h"
+#include "engine/TripleBuffer.h"
+#include "seq/MemoryImage.h"
+#include "state/StateCodec.h"
 
 #include <juce_audio_utils/juce_audio_utils.h>
-#include <tmpl/Realtime.h>
-#include <tmpl/StateVersioning.h>
 
 #include <array>
+#include <atomic>
 #include <cstdint>
+#include <memory>
+#include <mutex>
 
-/** Minimal polyphonic instrument: MIDI in, stereo main out plus two optional stereo aux outs.
+/** VTB3: bass line synthesizer with step sequencer (docs/vtb3/SPEC.md).
 
-    MIDI channel 1 plays on the main output, channel 2 on "Aux 1", channel 3 on "Aux 2". If the
-    target aux bus is disabled, the note plays on the main output instead. */
-class VTB3AudioProcessor final : public juce::AudioProcessor
+    Threading (N-14): the audio thread owns the live Memory and Panel state inside the Engine's
+    sequencer. Panel events arrive through a lock-free queue, Memory images (state load, Memory
+    Reset, test Memory access) through a lock-free mailbox; both carry one shared sequence number.
+    After each block the audio thread publishes a Snapshot through a lock-free triple buffer. All
+    non-audio entry points are serialised by `nonAudioMutex`, which the audio thread never takes.
+    While not prepared (E-28) they act on the Engine directly. */
+class VTB3AudioProcessor : public juce::AudioProcessor, private vtb3::PanelEventSink
 {
 public:
-    /** Version of the stored state format. Increase it and add a step to migrateState() whenever
-        the stored state changes in a way old versions cannot read as-is. */
-    static constexpr int stateVersion = 1;
-
-    static constexpr int maxVoices = 16;
-    static constexpr int numOutputBuses = 3; // main, aux 1, aux 2
-
-    /** Parameter IDs are stored by hosts (automation, presets). Never rename or remove one after a
-        release. The number is the version hint: the release in which the parameter was added. */
-    struct ParamIDs
-    {
-        static inline const juce::ParameterID gain { "gain", 1 };
-        static inline const juce::ParameterID attack { "attack", 1 };
-        static inline const juce::ParameterID release { "release", 1 };
-    };
+    static constexpr int stateVersion = vtb3::state::currentVersion;
 
     VTB3AudioProcessor();
+    ~VTB3AudioProcessor() override;
 
     void prepareToPlay(double sampleRate, int maximumExpectedSamplesPerBlock) override;
-    void releaseResources() override {}
+    void releaseResources() override;
     bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
 
     void processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages) override;
+    void processBlockBypassed(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages) override;
     using AudioProcessor::processBlock;
+    using AudioProcessor::processBlockBypassed;
 
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
 
     const juce::String getName() const override { return JucePlugin_Name; }
-    bool acceptsMidi() const override { return JucePlugin_WantsMidiInput != 0; }
-    bool producesMidi() const override { return JucePlugin_ProducesMidiOutput != 0; }
-    bool isMidiEffect() const override { return JucePlugin_IsMidiEffect != 0; }
-    double getTailLengthSeconds() const override;
+    bool acceptsMidi() const override { return true; }
+    bool producesMidi() const override { return false; }
+    bool isMidiEffect() const override { return false; }
+    double getTailLengthSeconds() const override { return 5.0; }
 
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
@@ -59,42 +61,90 @@ public:
     void getStateInformation(juce::MemoryBlock& destData) override;
     void setStateInformation(const void* data, int sizeInBytes) override;
 
-    /** Sends a short MIDI message (note on/off, controller) from the message thread to the audio
-        thread, e.g. from an on-screen keyboard or a panic button in a custom editor. Lock-free.
-        Returns false for messages longer than 3 bytes or when the queue is full. */
-    bool addMidiFromMessageThread(const juce::MidiMessage& message);
-
     juce::AudioProcessorValueTreeState& getValueTreeState() noexcept { return apvts; }
 
-private:
-    struct ShortMidiMessage
+    // ---- Panel (message thread) ---------------------------------------------------------------------
+
+    /** Hold logic of spec 5.2. The editor and the test controller drive the Panel through it. */
+    vtb3::PanelInput& getPanelInput() noexcept
     {
-        std::array<std::uint8_t, 3> bytes {};
-        int size = 0;
-    };
+        if (panelInputResetPending.exchange(false))
+            panelInput.resetWithoutEvents();
+        return panelInput;
+    }
 
-    using BusChannels = std::array<std::array<float*, 2>, numOutputBuses>;
+    /** Memory Reset confirmed (F-9 step 3). */
+    void resetMemory();
 
+    /** Editor scale in percent, 50..200 (4.4). Saved with the state; not changed by Memory Reset. */
+    double getEditorScale() const noexcept { return editorScale.load(); }
+    void setEditorScale(double percent) noexcept;
+
+    /** The latest published snapshot (LEDs, state Probes, Memory). While a Memory image is pending,
+        its Memory and Panel state replace the snapshot's (N-14). */
+    void copySnapshot(vtb3::Snapshot& destination);
+
+    // ---- Test interface (N-8, N-13) -----------------------------------------------------------------
+
+    /** Probes and Hooks. Set while no block is being processed; null to remove. */
+    void setInstrumentation(vtb3::Instrumentation* instrumentation) noexcept;
+
+    /** Memory access (N-13 item 3): replaces Memory and Panel state at the next block start without
+        any other effect. */
+    void writeMemoryForTesting(const vtb3::Memory& memory, const vtb3::PanelState& panel);
+
+    bool isPreparedForTesting();
+
+private:
     static BusesProperties createBusesProperties();
-    static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
-    void handleMidiEvent(const juce::MidiMessage& message) noexcept;
-    void startVoice(int note, int channel, float velocity) noexcept;
-    void render(const BusChannels& channels, int startSample, int endSample) noexcept;
+    void process(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi, bool bypassed) noexcept;
+    vtb3::BlockParameters readParameters() const noexcept;
+    vtb3::TransportInfo readTransport() noexcept;
+
+    void pushPanelEvent(const vtb3::PanelEvent& event) override;
+
+    // Callers hold nonAudioMutex.
+    void pushImageLocked(vtb3::ImageKind kind, const vtb3::Memory& memory, const vtb3::PanelState& panel);
+    void publishSnapshotLocked();
+    const vtb3::Snapshot& latestSnapshotLocked();
+    bool pendingImageActiveLocked();
+    void applyQueuedItemsDirectlyLocked();
+    void resetPanelInputAfterLoad();
 
     juce::AudioProcessorValueTreeState apvts;
-    juce::AudioParameterFloat& gainParam;
-    juce::AudioParameterFloat& attackParam;
-    juce::AudioParameterFloat& releaseParam;
+    juce::AudioParameterFloat& tuningParam;
+    juce::AudioParameterFloat& cutoffParam;
+    juce::AudioParameterFloat& resonanceParam;
+    juce::AudioParameterFloat& envmodParam;
+    juce::AudioParameterFloat& decayParam;
+    juce::AudioParameterFloat& accentParam;
+    juce::AudioParameterFloat& volumeParam;
+    juce::AudioParameterChoice& waveformParam;
+    juce::AudioParameterFloat& tempoParam;
+    juce::AudioParameterChoice& syncParam;
+    juce::AudioParameterChoice& modeParam;
+    juce::AudioParameterInt& trackgroupParam;
 
-    tmpl::SpscQueue<ShortMidiMessage, 256> midiFromMessageThread;
+    // Audio-thread side (and message thread while not prepared).
+    vtb3::Engine engine;
+    std::array<vtb3::PanelEvent, static_cast<std::size_t>(vtb3::Engine::maxEventsPerBlock)> blockEvents {};
 
-    std::array<SineVoice, maxVoices> voices;
-    std::array<bool, numOutputBuses> busEnabled {};
-    std::uint64_t noteCounter = 0;
-    float attackSamples = 0.0f;
-    float releaseSamples = 0.0f;
-    juce::SmoothedValue<float> gain;
+    // Cross-thread.
+    vtb3::PanelEventQueue eventQueue;
+    std::unique_ptr<vtb3::TripleBuffer<vtb3::MemoryImage>> imageMailbox;
+    std::unique_ptr<vtb3::TripleBuffer<vtb3::Snapshot>> snapshots;
+    std::atomic<double> editorScale { vtb3::state::defaultEditorScale };
+    std::atomic<bool> panelInputResetPending { false };
+
+    // Non-audio side, guarded by nonAudioMutex.
+    std::recursive_mutex nonAudioMutex;
+    bool prepared = false;
+    std::uint64_t sequence = 0;
+    std::unique_ptr<vtb3::MemoryImage> pendingImage;
+    bool hasPendingImage = false;
+
+    vtb3::PanelInput panelInput { *this };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(VTB3AudioProcessor)
 };

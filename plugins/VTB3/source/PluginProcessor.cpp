@@ -1,199 +1,392 @@
 #include "PluginProcessor.h"
 
 #include <algorithm>
+#include <cmath>
+
+using namespace vtb3;
+
+namespace
+{
+vtb3::Snapshot makeInitialSnapshot(const Engine& engine)
+{
+    Snapshot snapshot;
+    engine.fillSnapshot(snapshot);
+    return snapshot;
+}
+} // namespace
 
 VTB3AudioProcessor::VTB3AudioProcessor()
     : AudioProcessor(createBusesProperties()),
       // The state type ("VTB3") is written into every saved state: never change it.
-      apvts(*this, nullptr, "VTB3", createParameterLayout()),
-      gainParam(tmpl::getParameter<juce::AudioParameterFloat>(apvts, ParamIDs::gain)),
-      attackParam(tmpl::getParameter<juce::AudioParameterFloat>(apvts, ParamIDs::attack)),
-      releaseParam(tmpl::getParameter<juce::AudioParameterFloat>(apvts, ParamIDs::release))
+      apvts(*this, nullptr, "VTB3", params::createLayout()),
+      tuningParam(tmpl::getParameter<juce::AudioParameterFloat>(apvts, params::tuning)),
+      cutoffParam(tmpl::getParameter<juce::AudioParameterFloat>(apvts, params::cutoff)),
+      resonanceParam(tmpl::getParameter<juce::AudioParameterFloat>(apvts, params::resonance)),
+      envmodParam(tmpl::getParameter<juce::AudioParameterFloat>(apvts, params::envmod)),
+      decayParam(tmpl::getParameter<juce::AudioParameterFloat>(apvts, params::decay)),
+      accentParam(tmpl::getParameter<juce::AudioParameterFloat>(apvts, params::accent)),
+      volumeParam(tmpl::getParameter<juce::AudioParameterFloat>(apvts, params::volume)),
+      waveformParam(tmpl::getParameter<juce::AudioParameterChoice>(apvts, params::waveform)),
+      tempoParam(tmpl::getParameter<juce::AudioParameterFloat>(apvts, params::tempo)),
+      syncParam(tmpl::getParameter<juce::AudioParameterChoice>(apvts, params::sync)),
+      modeParam(tmpl::getParameter<juce::AudioParameterChoice>(apvts, params::mode)),
+      trackgroupParam(tmpl::getParameter<juce::AudioParameterInt>(apvts, params::trackgroup)),
+      imageMailbox(std::make_unique<TripleBuffer<MemoryImage>>()),
+      pendingImage(std::make_unique<MemoryImage>())
 {
+    {
+        // The sequencer reflects the Rotary parameters from the start (Stopped).
+        SequencerBlockInput input;
+        const auto parameters = readParameters();
+        input.mode = parameters.mode;
+        input.trackgroup = parameters.trackgroup;
+        input.sync = parameters.sync;
+        input.tempo = parameters.tempo;
+        engine.sequencer().beginBlock(input);
+    }
+    snapshots = std::make_unique<TripleBuffer<Snapshot>>(makeInitialSnapshot(engine));
+    setLatencySamples(0); // R-OUT-3
 }
+
+VTB3AudioProcessor::~VTB3AudioProcessor() = default;
+
+// ---- Buses (R-OUT-1, R-OUT-2) -----------------------------------------------------------------------
 
 juce::AudioProcessor::BusesProperties VTB3AudioProcessor::createBusesProperties()
 {
     // Hosts store the bus layout in their projects: bus count and order are fixed after release.
     return BusesProperties()
         .withOutput("Main", juce::AudioChannelSet::stereo(), true)
-        .withOutput("Aux 1", juce::AudioChannelSet::stereo(), false)
-        .withOutput("Aux 2", juce::AudioChannelSet::stereo(), false);
+        .withOutput("CV/Gate", juce::AudioChannelSet::stereo(), false);
 }
 
 bool VTB3AudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
 {
-    if (!layouts.inputBuses.isEmpty())
+    if (!layouts.inputBuses.isEmpty() || layouts.outputBuses.size() != 2)
         return false;
 
-    if (layouts.getMainOutputChannelSet() != juce::AudioChannelSet::stereo())
+    const auto& main = layouts.outputBuses.getReference(0);
+    if (main != juce::AudioChannelSet::mono() && main != juce::AudioChannelSet::stereo())
         return false;
 
-    for (int bus = 1; bus < layouts.outputBuses.size(); ++bus)
-    {
-        const auto& set = layouts.outputBuses.getReference(bus);
-        if (!set.isDisabled() && set != juce::AudioChannelSet::stereo())
-            return false;
-    }
-
-    return true;
+    const auto& cvGate = layouts.outputBuses.getReference(1);
+    return cvGate.isDisabled() || cvGate == juce::AudioChannelSet::stereo();
 }
 
-juce::AudioProcessorValueTreeState::ParameterLayout VTB3AudioProcessor::createParameterLayout()
-{
-    using Range = juce::NormalisableRange<float>;
-    const auto dB = juce::AudioParameterFloatAttributes().withLabel("dB");
-    const auto ms = juce::AudioParameterFloatAttributes().withLabel("ms");
-
-    juce::AudioProcessorValueTreeState::ParameterLayout layout;
-    layout.add(std::make_unique<juce::AudioParameterFloat>(ParamIDs::gain, "Gain", Range(-60.0f, 6.0f, 0.1f),
-                                                           -12.0f, dB));
-    layout.add(std::make_unique<juce::AudioParameterFloat>(ParamIDs::attack, "Attack",
-                                                           Range(0.0f, 2000.0f, 0.1f, 0.3f), 5.0f, ms));
-    layout.add(std::make_unique<juce::AudioParameterFloat>(ParamIDs::release, "Release",
-                                                           Range(0.0f, 5000.0f, 0.1f, 0.3f), 200.0f, ms));
-    return layout;
-}
+// ---- Lifecycle ------------------------------------------------------------------------------------
 
 void VTB3AudioProcessor::prepareToPlay(double sampleRate, int)
 {
-    for (auto& voice : voices)
-        voice.kill();
+    const std::scoped_lock lock(nonAudioMutex);
 
-    for (int bus = 0; bus < numOutputBuses; ++bus)
-        busEnabled[static_cast<size_t>(bus)] = getChannelCountOfBus(false, bus) == 2;
+    // Images and events that were queued but never processed are applied first, in order.
+    applyQueuedItemsDirectlyLocked();
 
-    gain.reset(sampleRate, 0.02);
-    gain.setCurrentAndTargetValue(juce::Decibels::decibelsToGain(gainParam.get()));
+    const bool rePrepare = engine.hasBeenPrepared();
+    engine.prepare(sampleRate, readParameters());
+    if (rePrepare)
+        resetPanelInputAfterLoad(); // E-22: controls released as cancel-releases and unlatched
+
+    prepared = true;
+    publishSnapshotLocked();
 }
 
-double VTB3AudioProcessor::getTailLengthSeconds() const
+void VTB3AudioProcessor::releaseResources()
 {
-    return static_cast<double>(releaseParam.get()) / 1000.0;
+    const std::scoped_lock lock(nonAudioMutex);
+    applyQueuedItemsDirectlyLocked();
+    prepared = false;
+    publishSnapshotLocked();
 }
 
-void VTB3AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
-                                              juce::MidiBuffer& midiMessages)
+bool VTB3AudioProcessor::isPreparedForTesting()
+{
+    const std::scoped_lock lock(nonAudioMutex);
+    return prepared;
+}
+
+void VTB3AudioProcessor::applyQueuedItemsDirectlyLocked()
+{
+    // Only called while the audio thread is not processing (prepare, release).
+    PanelEvent event;
+    int numEvents = 0;
+    while (numEvents < Engine::maxEventsPerBlock && eventQueue.pop(event))
+        blockEvents[static_cast<std::size_t>(numEvents++)] = event;
+
+    const MemoryImage* image = imageMailbox->acquire() ? &imageMailbox->readBuffer() : nullptr;
+    for (int i = 0; i < numEvents; ++i)
+    {
+        const auto& queued = blockEvents[static_cast<std::size_t>(i)];
+        if (image != nullptr && queued.seq > image->seq)
+        {
+            engine.applyImageNow(*image);
+            image = nullptr;
+        }
+        engine.applyEventNow(queued);
+    }
+    if (image != nullptr)
+        engine.applyImageNow(*image);
+}
+
+// ---- Audio ----------------------------------------------------------------------------------------
+
+void VTB3AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
+{
+    process(buffer, midiMessages, false);
+}
+
+void VTB3AudioProcessor::processBlockBypassed(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
+{
+    // R-OUT-4: everything runs as in processBlock, then the outputs are silenced.
+    process(buffer, midiMessages, true);
+}
+
+BlockParameters VTB3AudioProcessor::readParameters() const noexcept
+{
+    BlockParameters parameters;
+    parameters.voice.tuning = tuningParam.get();
+    parameters.voice.cutoff = cutoffParam.get();
+    parameters.voice.resonance = resonanceParam.get();
+    parameters.voice.envmod = envmodParam.get();
+    parameters.voice.decay = decayParam.get();
+    parameters.voice.accent = accentParam.get();
+    parameters.voice.volume = volumeParam.get();
+    parameters.voice.waveform = static_cast<Waveform>(std::clamp(waveformParam.getIndex(), 0, 1));
+    parameters.tempo = static_cast<double>(tempoParam.get());
+    parameters.sync = static_cast<SyncSource>(std::clamp(syncParam.getIndex(), 0, 1));
+    parameters.mode = static_cast<Mode>(std::clamp(modeParam.getIndex(), 0, 3));
+    parameters.trackgroup = std::clamp(trackgroupParam.get(), 1, 7);
+    return parameters;
+}
+
+TransportInfo VTB3AudioProcessor::readTransport() noexcept
+{
+    // R-CLK-3: no play-head, no position, or no (finite) ppq or bpm means "no transport position".
+    TransportInfo transport;
+    if (auto* hostPlayHead = getPlayHead())
+    {
+        if (const auto position = hostPlayHead->getPosition())
+        {
+            const auto ppq = position->getPpqPosition();
+            const auto bpm = position->getBpm();
+            if (ppq.hasValue() && bpm.hasValue() && std::isfinite(*ppq) && std::isfinite(*bpm))
+            {
+                transport.hasPosition = true;
+                transport.playing = position->getIsPlaying();
+                transport.ppqStart = *ppq;
+                transport.bpm = *bpm;
+            }
+        }
+    }
+    return transport;
+}
+
+void VTB3AudioProcessor::process(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi, bool bypassed) noexcept
 {
     const juce::ScopedNoDenormals noDenormals;
+
+    const int numSamples = buffer.getNumSamples();
+    if (numSamples <= 0)
+        return; // not a processed block (R-CLK-2, N-1)
 
     // No inputs: every channel is an output and may contain garbage from the host.
     buffer.clear();
 
-    const auto samplesPerMs = static_cast<float>(getSampleRate() / 1000.0);
-    attackSamples = attackParam.get() * samplesPerMs;
-    releaseSamples = releaseParam.get() * samplesPerMs;
-    gain.setTargetValue(juce::Decibels::decibelsToGain(gainParam.get()));
+    EngineBlock block;
+    block.numSamples = numSamples;
+    block.parameters = readParameters();
+    block.transport = readTransport();
+    block.midi = &midi;
 
-    BusChannels channels {};
-    for (int bus = 0; bus < numOutputBuses; ++bus)
-        if (busEnabled[static_cast<size_t>(bus)])
-            for (int ch = 0; ch < 2; ++ch)
-                channels[static_cast<size_t>(bus)][static_cast<size_t>(ch)] =
-                    buffer.getWritePointer(getChannelIndexInProcessBlockBuffer(false, bus, ch));
+    int numEvents = 0;
+    PanelEvent event;
+    while (numEvents < Engine::maxEventsPerBlock && eventQueue.pop(event))
+        blockEvents[static_cast<std::size_t>(numEvents++)] = event;
+    block.events = blockEvents.data();
+    block.numEvents = numEvents;
 
-    // Events from the message thread have no timestamp: they start at the beginning of the block.
-    ShortMidiMessage queued;
-    while (midiFromMessageThread.pop(queued))
-        handleMidiEvent(juce::MidiMessage(queued.bytes.data(), queued.size));
+    if (imageMailbox->acquire())
+        block.image = &imageMailbox->readBuffer();
 
-    // Sample-accurate MIDI: render up to each event, apply it, continue.
-    const int numSamples = buffer.getNumSamples();
-    int position = 0;
-    for (const auto metadata : midiMessages)
+    std::array<float*, 2> mainChannels {};
+    const int numMain = std::min(getChannelCountOfBus(false, 0), 2);
+    for (int ch = 0; ch < numMain; ++ch)
+        mainChannels[static_cast<std::size_t>(ch)] =
+            buffer.getWritePointer(getChannelIndexInProcessBlockBuffer(false, 0, ch));
+    block.mainChannels = mainChannels.data();
+    block.numMainChannels = numMain;
+
+    if (getBusCount(false) > 1 && getChannelCountOfBus(false, 1) == 2)
     {
-        const int eventPosition = std::clamp(metadata.samplePosition, position, numSamples);
-        render(channels, position, eventPosition);
-        position = eventPosition;
-        handleMidiEvent(metadata.getMessage());
+        block.cvChannel = buffer.getWritePointer(getChannelIndexInProcessBlockBuffer(false, 1, 0));
+        block.gateChannel = buffer.getWritePointer(getChannelIndexInProcessBlockBuffer(false, 1, 1));
     }
-    render(channels, position, numSamples);
+
+    engine.process(block);
+
+    engine.fillSnapshot(snapshots->writeBuffer());
+    snapshots->publish();
+
+    if (bypassed)
+        buffer.clear();
 }
 
-void VTB3AudioProcessor::render(const BusChannels& channels, int startSample, int endSample) noexcept
+// ---- Events and images ------------------------------------------------------------------------------
+
+void VTB3AudioProcessor::pushPanelEvent(const PanelEvent& event)
 {
-    for (int i = startSample; i < endSample; ++i)
+    const std::scoped_lock lock(nonAudioMutex);
+    PanelEvent numbered = event;
+    numbered.seq = ++sequence;
+
+    if (prepared)
     {
-        const float sampleGain = gain.getNextValue();
-
-        for (auto& voice : voices)
-        {
-            if (!voice.isActive())
-                continue;
-
-            const float sample = voice.nextSample() * sampleGain;
-            const auto& out = channels[static_cast<size_t>(voice.getOutputBus())];
-            out[0][i] += sample;
-            out[1][i] += sample;
-        }
+        eventQueue.push(numbered);
+    }
+    else
+    {
+        engine.applyEventNow(numbered);
+        publishSnapshotLocked();
     }
 }
 
-void VTB3AudioProcessor::handleMidiEvent(const juce::MidiMessage& message) noexcept
+void VTB3AudioProcessor::pushImageLocked(ImageKind kind, const Memory& memory, const PanelState& panel)
 {
-    if (message.isNoteOn())
+    // A test Memory access must not swallow the resets of an earlier image not yet applied.
+    if (kind == ImageKind::memoryAccess && pendingImageActiveLocked() && pendingImage->kind != ImageKind::memoryAccess)
+        kind = pendingImage->kind;
+
+    MemoryImage& image = *pendingImage;
+    image.seq = ++sequence;
+    image.kind = kind;
+    image.memory = memory;
+    image.panel = panel;
+    hasPendingImage = true;
+
+    if (prepared)
     {
-        startVoice(message.getNoteNumber(), message.getChannel(), message.getFloatVelocity());
+        imageMailbox->writeBuffer() = image;
+        imageMailbox->publish();
     }
-    else if (message.isNoteOff())
+    else
     {
-        for (auto& voice : voices)
-            if (voice.isHeld(message.getNoteNumber(), message.getChannel()))
-                voice.release(releaseSamples);
-    }
-    else if (message.isAllSoundOff())
-    {
-        for (auto& voice : voices)
-            voice.kill();
-    }
-    else if (message.isAllNotesOff())
-    {
-        for (auto& voice : voices)
-            voice.release(releaseSamples);
+        engine.applyImageNow(image);
+        publishSnapshotLocked();
+        hasPendingImage = false;
     }
 }
 
-void VTB3AudioProcessor::startVoice(int note, int channel, float velocity) noexcept
+void VTB3AudioProcessor::publishSnapshotLocked()
 {
-    // Channel 1 -> main, 2 -> aux 1, 3 -> aux 2; disabled buses fall back to main.
-    int bus = channel - 1;
-    if (bus < 0 || bus >= numOutputBuses || !busEnabled[static_cast<size_t>(bus)])
-        bus = 0;
-
-    // A free voice, or else the one that started first (voice stealing).
-    auto voice = std::find_if(voices.begin(), voices.end(), [](const auto& v) { return !v.isActive(); });
-    if (voice == voices.end())
-        voice = std::min_element(voices.begin(), voices.end(), [](const auto& a, const auto& b)
-                                 { return a.getStartOrder() < b.getStartOrder(); });
-
-    voice->start(note, channel, bus, velocity, getSampleRate(), attackSamples, noteCounter++);
+    // Only while the audio thread is not processing: then this thread is the snapshot writer.
+    engine.fillSnapshot(snapshots->writeBuffer());
+    snapshots->publish();
 }
 
-bool VTB3AudioProcessor::addMidiFromMessageThread(const juce::MidiMessage& message)
+const Snapshot& VTB3AudioProcessor::latestSnapshotLocked()
 {
-    const int size = message.getRawDataSize();
-    if (size <= 0 || size > 3)
-        return false;
-
-    ShortMidiMessage shortMessage;
-    shortMessage.size = size;
-    std::copy_n(message.getRawData(), size, shortMessage.bytes.begin());
-    return midiFromMessageThread.push(shortMessage);
+    snapshots->acquire();
+    return snapshots->readBuffer();
 }
+
+bool VTB3AudioProcessor::pendingImageActiveLocked()
+{
+    if (hasPendingImage && latestSnapshotLocked().appliedImageSeq >= pendingImage->seq)
+        hasPendingImage = false;
+    return hasPendingImage;
+}
+
+void VTB3AudioProcessor::copySnapshot(Snapshot& destination)
+{
+    const std::scoped_lock lock(nonAudioMutex);
+    destination = latestSnapshotLocked();
+    if (pendingImageActiveLocked())
+    {
+        destination.memory = pendingImage->memory;
+        destination.panel = pendingImage->panel;
+    }
+}
+
+void VTB3AudioProcessor::resetPanelInputAfterLoad()
+{
+    // PanelInput belongs to the message thread. From any other thread, the reset is done the next
+    // time the message thread asks for the PanelInput (no callback that could outlive `this`).
+    if (juce::MessageManager::existsAndIsCurrentThread())
+        panelInput.resetWithoutEvents();
+    else
+        panelInputResetPending.store(true);
+}
+
+void VTB3AudioProcessor::resetMemory()
+{
+    const std::scoped_lock lock(nonAudioMutex);
+    pushImageLocked(ImageKind::memoryReset, makeDemoMemory(), PanelState {});
+    resetPanelInputAfterLoad();
+}
+
+void VTB3AudioProcessor::writeMemoryForTesting(const Memory& memory, const PanelState& panel)
+{
+    const std::scoped_lock lock(nonAudioMutex);
+    pushImageLocked(ImageKind::memoryAccess, memory, panel);
+}
+
+void VTB3AudioProcessor::setEditorScale(double percent) noexcept
+{
+    editorScale.store(std::clamp(percent, state::minEditorScale, state::maxEditorScale));
+}
+
+void VTB3AudioProcessor::setInstrumentation(Instrumentation* instrumentation) noexcept
+{
+    engine.setInstrumentation(instrumentation);
+}
+
+// ---- State (R-STATE-1, R-STATE-2) -------------------------------------------------------------------
 
 void VTB3AudioProcessor::getStateInformation(juce::MemoryBlock& destData)
 {
-    tmpl::saveVersionedState(apvts, stateVersion, destData);
+    auto data = std::make_unique<state::MemoryData>();
+    {
+        const std::scoped_lock lock(nonAudioMutex);
+        if (pendingImageActiveLocked())
+        {
+            data->memory = pendingImage->memory;
+            data->panel = pendingImage->panel;
+        }
+        else
+        {
+            const auto& snapshot = latestSnapshotLocked();
+            data->memory = snapshot.memory;
+            data->panel = snapshot.panel;
+        }
+    }
+    data->editorScale = editorScale.load();
+    state::writeState(apvts, *data, destData);
 }
 
 void VTB3AudioProcessor::setStateInformation(const void* data, int sizeInBytes)
 {
-    // Version 1 is the first versioned format; unversioned states (version 0) load unchanged.
-    tmpl::loadVersionedState(apvts, data, sizeInBytes, stateVersion);
+    auto decoded = std::make_unique<state::MemoryData>();
+    juce::ValueTree tree;
+    const auto result = state::readState(data, sizeInBytes, apvts.state.getType(), tree, *decoded);
+    if (result == state::ReadResult::rejected)
+        return;
+
+    apvts.replaceState(tree);
+
+    if (result == state::ReadResult::complete)
+    {
+        editorScale.store(decoded->editorScale);
+        const std::scoped_lock lock(nonAudioMutex);
+        pushImageLocked(ImageKind::stateLoad, decoded->memory, decoded->panel);
+        resetPanelInputAfterLoad();
+    }
 }
+
+// ---- Editor -------------------------------------------------------------------------------------------
 
 juce::AudioProcessorEditor* VTB3AudioProcessor::createEditor()
 {
+    // Placeholder until the Panel editor (spec 5, 11) is built: see PLAN.md slice 11.
     return new juce::GenericAudioProcessorEditor(*this);
 }
 

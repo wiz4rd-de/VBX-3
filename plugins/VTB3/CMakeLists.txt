@@ -1,15 +1,115 @@
+# VTB3 (docs/vtb3/SPEC.md). Source lists are split by owner so that parallel work touches
+# separate blocks: core/engine/state/processor, sequencer (source/seq), Voice (source/dsp), editor.
+
+set(VTB3_CORE_SOURCES
+    source/PluginProcessor.cpp
+    source/PluginProcessor.h
+    source/Parameters.cpp
+    source/Parameters.h
+    source/core/Instrumentation.h
+    source/core/PanelEvent.h
+    source/core/SequencerInterface.h
+    source/core/Types.h
+    source/core/VoiceInterface.h
+    source/engine/Engine.cpp
+    source/engine/Engine.h
+    source/engine/EventOrder.cpp
+    source/engine/EventOrder.h
+    source/engine/PanelEventQueue.h
+    source/engine/PanelInput.cpp
+    source/engine/PanelInput.h
+    source/engine/Snapshot.h
+    source/engine/TripleBuffer.h
+    source/state/StateCodec.cpp
+    source/state/StateCodec.h)
+
+# Sequencer (spec 7.0 to 7.11): source/seq only.
+set(VTB3_SEQ_SOURCES
+    source/seq/Memory.cpp
+    source/seq/Memory.h
+    source/seq/MemoryImage.h
+    source/seq/Sequencer.cpp
+    source/seq/Sequencer.h)
+
+# Voice (Appendix A, B; R-V, R-PAR-1): source/dsp only.
+set(VTB3_DSP_SOURCES
+    source/dsp/Voice.cpp
+    source/dsp/Voice.h)
+
+# Panel editor (spec 5, 11): source/editor only.
+set(VTB3_EDITOR_SOURCES)
+
 add_template_plugin(VTB3
     PRODUCT_NAME "VTB3"
     VERSION      0.1.0
     PLUGIN_CODE  Vtb3
     TYPE         instrument
-    # Bus layout (stereo main + 2 optional stereo aux outputs): see
+    # Bus layout (main mono/stereo + optional stereo CV/Gate output, R-OUT-2): see
     # createBusesProperties() and isBusesLayoutSupported() in source/PluginProcessor.cpp
     SOURCES
-        source/PluginProcessor.cpp
-        source/PluginProcessor.h
-        source/Voice.h)
+        ${VTB3_CORE_SOURCES}
+        ${VTB3_SEQ_SOURCES}
+        ${VTB3_DSP_SOURCES}
+        ${VTB3_EDITOR_SOURCES})
+
+# The computer-key map of the Panel needs keyboard focus (spec 5.2, 15).
+set_target_properties(VTB3 PROPERTIES JUCE_EDITOR_WANTS_KEYBOARD_FOCUS TRUE)
 
 if(TEMPLATE_BUILD_TESTS)
-    template_add_plugin_tests(VTB3 SOURCES tests/VTB3Tests.cpp)
+    set(VTB3_SUPPORT_TESTS
+        tests/support/AllocationCounter.cpp
+        tests/support/AllocationCounter.h
+        tests/support/Fixtures.h
+        tests/support/Measure.h
+        tests/support/ProbeRecorder.h
+        tests/support/TestController.cpp
+        tests/support/TestController.h
+        tests/MeasureTests.cpp
+        tests/SupportTests.cpp)
+
+    set(VTB3_CORE_TESTS
+        tests/VTB3Tests.cpp
+        tests/EngineTests.cpp
+        tests/StateTests.cpp
+        tests/NonFunctionalTests.cpp)
+
+    # Sequencer agent (rules 7.0 to 7.10).
+    set(VTB3_SEQ_TESTS
+        tests/SeqGestureTests.cpp
+        tests/SeqModeRunTests.cpp
+        tests/SeqClockTests.cpp
+        tests/SeqPlaybackTests.cpp
+        tests/SeqPatternWriteTests.cpp
+        tests/SeqTapWriteTests.cpp
+        tests/SeqPatternPlayTests.cpp
+        tests/SeqTrackTests.cpp
+        tests/SeqLedTests.cpp)
+
+    # Voice agent (Appendix A/B, R-V, R-PAR, N-4, N-10).
+    set(VTB3_VOICE_TESTS
+        tests/VoicePitchTests.cpp
+        tests/VoiceFilterTests.cpp
+        tests/VoiceEnvelopeTests.cpp
+        tests/VoiceOutputTests.cpp)
+
+    # Later slices (MIDI, outputs, edge cases, flows, editor).
+    set(VTB3_LATER_TESTS
+        tests/MidiTests.cpp
+        tests/EdgeCaseTests.cpp
+        tests/FlowTests.cpp
+        tests/EditorTests.cpp)
+
+    template_add_plugin_tests(VTB3 SOURCES
+        ${VTB3_SUPPORT_TESTS}
+        ${VTB3_CORE_TESTS}
+        ${VTB3_SEQ_TESTS}
+        ${VTB3_VOICE_TESTS}
+        ${VTB3_LATER_TESTS})
+
+    # AC-N-2.1: wall-clock test, hidden from the `unit` discovery by its [.perf] tag, Release only,
+    # never with sanitizers.
+    if(NOT TEMPLATE_ENABLE_SANITIZERS)
+        add_test(NAME "VTB3Tests: AC-N-2.1 perf" COMMAND VTB3Tests "[.perf]" CONFIGURATIONS Release)
+        set_tests_properties("VTB3Tests: AC-N-2.1 perf" PROPERTIES LABELS perf RUN_SERIAL TRUE)
+    endif()
 endif()
