@@ -208,11 +208,11 @@ passing test exists that covers the whole criterion.
 | AC | Test file (`plugins/VTB3/tests/`) | Planned test name | Owner | Status |
 |---|---|---|---|---|
 | AC-R-GEN-1.1 | EditorTests.cpp | `AC-R-GEN-1.1 Given the real editor (N-13 item 10) and the plugin rendering blocks of 64, ...` | Panel | planned (slice 11) |
-| AC-R-GEN-2.1 | SeqGestureTests.cpp | `AC-R-GEN-2.1 Given Pattern Write, Stopped, when FUNCTION and K9 are pressed on the same ...` | Seq | planned (slice 7) |
-| AC-R-KEY-1.1 | SeqGestureTests.cpp | `AC-R-KEY-1.1 Given Pattern Play and Running, when PITCH MODE is held and the F Note Key ...` | Seq | planned (slice 7) |
-| AC-R-KEY-2.1 | SeqGestureTests.cpp | `AC-R-KEY-2.1 Given Pattern Write, Stopped, when FUNCTION is held, K9 pressed 5 times, ...` | Seq | planned (slice 7) |
-| AC-R-KEY-2.2 | SeqGestureTests.cpp | `AC-R-KEY-2.2 Given Pattern Write, Stopped, when FUNCTION is held, K0 pressed and then PITCH ...` | Seq | planned (slice 7) |
-| AC-R-KEY-3.1 | SeqGestureTests.cpp | `AC-R-KEY-3.1 Given Pattern Play, Stopped, when Pattern Keys 2 and 4 are held and 3 is ...` | Seq | planned (slice 7) |
+| AC-R-GEN-2.1 | SeqGestureTests.cpp | `AC-R-GEN-2.1 Given Pattern Write, Stopped, when FUNCTION and K9 are pressed on the same ...` | Seq | done |
+| AC-R-KEY-1.1 | SeqGestureTests.cpp | `AC-R-KEY-1.1 Given Pattern Play and Running, when PITCH MODE is held and the F Note Key ...` | Seq | done |
+| AC-R-KEY-2.1 | SeqGestureTests.cpp | `AC-R-KEY-2.1 Given Pattern Write, Stopped, when FUNCTION is held, K9 pressed 5 times, ...` | Seq | done |
+| AC-R-KEY-2.2 | SeqGestureTests.cpp | `AC-R-KEY-2.2 Given Pattern Write, Stopped, when FUNCTION is held, K0 pressed and then PITCH ...` | Seq | done |
+| AC-R-KEY-3.1 | SeqGestureTests.cpp | `AC-R-KEY-3.1 Given Pattern Play, Stopped, when Pattern Keys 2 and 4 are held and 3 is ...` | Seq | done |
 | AC-R-MODE-1.1 | SeqModeRunTests.cpp | `AC-R-MODE-1.1 Given Fresh and Running, when mode is set to Track Play and then to Pattern ...` | Seq | done |
 | AC-R-MODE-2.1 | SeqModeRunTests.cpp | `AC-R-MODE-2.1 Given Pattern Write in Pitch Submode with pointer 3 and the A Note Key held ...` | Seq | done |
 | AC-R-MODE-3.1 | SeqModeRunTests.cpp | `AC-R-MODE-3.1 Given Fresh and Running in Group I, when trackgroup is set to 7, then Pattern ...` | Seq | done |
@@ -255,34 +255,34 @@ passing test exists that covers the whole criterion.
 | AC-R-SEQ-13.1 | SeqPlaybackTests.cpp | `AC-R-SEQ-13.1 Given demo Track 1 in Track Play, then Measure 2 Latches 2.417 V on Step 1 ...` | Seq | done |
 | AC-R-SEQ-14.1 | SeqPlaybackTests.cpp | `AC-R-SEQ-14.1 Given Running on a Pattern whose Step 1 is a Note, when RUN/STOP is pressed ...` | Seq | done |
 | AC-R-SEQ-14.2 | SeqPlaybackTests.cpp | `AC-R-SEQ-14.2 Given Stopped in Pitch Submode with Note Key C held, when C is released and D ...` | Seq | done |
-| AC-R-PW-1.1 | SeqPatternWriteTests.cpp | `AC-R-PW-1.1 Given Stopped in Pattern Write, Normal, when Pattern Key 2 is held and Pattern ...` | Seq | planned (slice 7) |
-| AC-R-PW-2.1 | SeqPatternWriteTests.cpp | `AC-R-PW-2.1 Given I-A-1 (demo), when Pattern Key 1 is held and CLEAR pressed, then Step ...` | Seq | planned (slice 7) |
-| AC-R-PW-3.1 | SeqPatternWriteTests.cpp | `AC-R-PW-3.1 Given a cleared Pattern, when FUNCTION is held, K9 pressed 12 times and ...` | Seq | planned (slice 7) |
-| AC-R-PW-3.2 | SeqPatternWriteTests.cpp | `AC-R-PW-3.2 Given a Pattern with time data, when its Step Count is set to 8, then all its ...` | Seq | planned (slice 7) |
-| AC-R-PW-3.3 | SeqPatternWriteTests.cpp | `AC-R-PW-3.3 Given Time Submode, when FUNCTION is pressed and kept held, K9 pressed 5 times ...` | Seq | planned (slice 7) |
-| AC-R-PW-4.1 | SeqPatternWriteTests.cpp | `AC-R-PW-4.1 Given a cleared Pattern, when FUNCTION is held and K0 pressed, then Step Mode ...` | Seq | planned (slice 7) |
-| AC-R-PW-5.1 | SeqPatternWriteTests.cpp | `AC-R-PW-5.1 Given Pitch Submode with pointer 5, when PITCH MODE is pressed, then the ...` | Seq | planned (slice 7) |
-| AC-R-PW-6.1 | SeqPatternWriteTests.cpp | `AC-R-PW-6.1 Given Pitch Submode, when C is pressed, then E, then K9 is held while A is ...` | Seq | planned (slice 7) |
-| AC-R-PW-6.2 | SeqPatternWriteTests.cpp | `AC-R-PW-6.2 Given a slot with Accent and Slide on, when its pitch is rewritten, then both ...` | Seq | planned (slice 7) |
-| AC-R-PW-6.3 | SeqPatternWriteTests.cpp | `AC-R-PW-6.3 Given Pitch Submode, when 17 Note Keys are pressed, then slot 1 holds the ...` | Seq | planned (slice 7) |
-| AC-R-PW-6.4 | SeqPatternWriteTests.cpp | `AC-R-PW-6.4 Given Pattern Write with I-A-2 = C / N (Memory access) selected by Pattern Key ...` | Seq | planned (slice 7) |
-| AC-R-PW-7.1 | SeqPatternWriteTests.cpp | `AC-R-PW-7.1 Given slots {C}, {E}, {G}, when PITCH MODE is pressed, TAP pressed twice, TAP ...` | Seq | planned (slice 7) |
-| AC-R-PW-7.2 | SeqPatternWriteTests.cpp | `AC-R-PW-7.2 Given the first TAP hold of 200 ms on slot {A, Accent}, then CV is 2.750 V, ...` | Seq | planned (slice 7) |
-| AC-R-PW-8.1 | SeqPatternWriteTests.cpp | `AC-R-PW-8.1 Given Pitch Submode after entering C, D, E, when BACK is pressed and F is ...` | Seq | planned (slice 7) |
-| AC-R-PW-9.1 | SeqPatternWriteTests.cpp | `AC-R-PW-9.1 Given Time Submode after 4 of 16 entries, when FUNCTION is pressed, then the ...` | Seq | planned (slice 7) |
-| AC-R-PW-10.1 | SeqPatternWriteTests.cpp | `AC-R-PW-10.1 Given a cleared Pattern in Time Submode, when K9 K0 K0 K100 are pressed, then ...` | Seq | planned (slice 7) |
-| AC-R-PW-11.1 | SeqPatternWriteTests.cpp | `AC-R-PW-11.1 Given Step Count 12 in Time Submode, when 12 entries are made, then while the ...` | Seq | planned (slice 7) |
-| AC-R-PW-12.1 | SeqPatternWriteTests.cpp | `AC-R-PW-12.1 Given time data N T R..., when in Time Submode TAP is pressed three times, ...` | Seq | planned (slice 7) |
-| AC-R-PW-13.1 | SeqPatternWriteTests.cpp | `AC-R-PW-13.1 Given Pattern Write and Running, when PITCH MODE, TIME MODE, BACK, K9, K200, ...` | Seq | planned (slice 7) |
-| AC-R-PW-14.1 | SeqPatternWriteTests.cpp | `AC-R-PW-14.1 Given Shift 9 set in Pattern Play, when the Mode becomes Pattern Write (no ...` | Seq | planned (slice 7) |
-| AC-R-TAPW-1.1 | SeqTapWriteTests.cpp | `AC-R-TAPW-1.1 Given the demo Pattern Running in Pattern Write, when CLEAR is pressed 30 ms ...` | Seq | planned (slice 7) |
-| AC-R-TAPW-2.1 | SeqTapWriteTests.cpp | `AC-R-TAPW-2.1 Given tap writing armed on a 16-Step Sixteenth Pattern and no taps, then ...` | Seq | planned (slice 7) |
-| AC-R-TAPW-2.2 | SeqTapWriteTests.cpp | `AC-R-TAPW-2.2 Given tap writing armed and no taps yet on a Sixteenth Pattern, when TAP is ...` | Seq | planned (slice 7) |
-| AC-R-TAPW-3.1 | SeqTapWriteTests.cpp | `AC-R-TAPW-3.1 Given slots C, E, G and CLEAR pressed during Step 9 of the pass before, when ...` | Seq | planned (slice 7) |
-| AC-R-TAPW-4.1 | SeqTapWriteTests.cpp | `AC-R-TAPW-4.1 Given armed, when TAP goes down 15 ms after Step 1's Tick 0 and up at Step 3's ...` | Seq | planned (slice 7) |
-| AC-R-TAPW-5.1 | SeqTapWriteTests.cpp | `AC-R-TAPW-5.1 Given armed and the first tap 10 ms before the end of a pass, then the target ...` | Seq | planned (slice 7) |
-| AC-R-TAPW-6.1 | SeqTapWriteTests.cpp | `AC-R-TAPW-6.1 Given a completed recording pass, then no click occurs afterwards, further TAP ...` | Seq | planned (slice 7) |
-| AC-R-TAPW-7.1 | SeqTapWriteTests.cpp | `AC-R-TAPW-7.1 Given the demo Pattern Running in Pattern Write and CLEAR pressed, when no TAP ...` | Seq | planned (slice 7) |
+| AC-R-PW-1.1 | SeqPatternWriteTests.cpp | `AC-R-PW-1.1 Given Stopped in Pattern Write, Normal, when Pattern Key 2 is held and Pattern ...` | Seq | done |
+| AC-R-PW-2.1 | SeqPatternWriteTests.cpp | `AC-R-PW-2.1 Given I-A-1 (demo), when Pattern Key 1 is held and CLEAR pressed, then Step ...` | Seq | done |
+| AC-R-PW-3.1 | SeqPatternWriteTests.cpp | `AC-R-PW-3.1 Given a cleared Pattern, when FUNCTION is held, K9 pressed 12 times and ...` | Seq | done |
+| AC-R-PW-3.2 | SeqPatternWriteTests.cpp | `AC-R-PW-3.2 Given a Pattern with time data, when its Step Count is set to 8, then all its ...` | Seq | done |
+| AC-R-PW-3.3 | SeqPatternWriteTests.cpp | `AC-R-PW-3.3 Given Time Submode, when FUNCTION is pressed and kept held, K9 pressed 5 times ...` | Seq | done |
+| AC-R-PW-4.1 | SeqPatternWriteTests.cpp | `AC-R-PW-4.1 Given a cleared Pattern, when FUNCTION is held and K0 pressed, then Step Mode ...` | Seq | done |
+| AC-R-PW-5.1 | SeqPatternWriteTests.cpp | `AC-R-PW-5.1 Given Pitch Submode with pointer 5, when PITCH MODE is pressed, then the ...` | Seq | done |
+| AC-R-PW-6.1 | SeqPatternWriteTests.cpp | `AC-R-PW-6.1 Given Pitch Submode, when C is pressed, then E, then K9 is held while A is ...` | Seq | done |
+| AC-R-PW-6.2 | SeqPatternWriteTests.cpp | `AC-R-PW-6.2 Given a slot with Accent and Slide on, when its pitch is rewritten, then both ...` | Seq | done |
+| AC-R-PW-6.3 | SeqPatternWriteTests.cpp | `AC-R-PW-6.3 Given Pitch Submode, when 17 Note Keys are pressed, then slot 1 holds the ...` | Seq | done |
+| AC-R-PW-6.4 | SeqPatternWriteTests.cpp | `AC-R-PW-6.4 Given Pattern Write with I-A-2 = C / N (Memory access) selected by Pattern Key ...` | Seq | done |
+| AC-R-PW-7.1 | SeqPatternWriteTests.cpp | `AC-R-PW-7.1 Given slots {C}, {E}, {G}, when PITCH MODE is pressed, TAP pressed twice, TAP ...` | Seq | done |
+| AC-R-PW-7.2 | SeqPatternWriteTests.cpp | `AC-R-PW-7.2 Given the first TAP hold of 200 ms on slot {A, Accent}, then CV is 2.750 V, ...` | Seq | done |
+| AC-R-PW-8.1 | SeqPatternWriteTests.cpp | `AC-R-PW-8.1 Given Pitch Submode after entering C, D, E, when BACK is pressed and F is ...` | Seq | done |
+| AC-R-PW-9.1 | SeqPatternWriteTests.cpp | `AC-R-PW-9.1 Given Time Submode after 4 of 16 entries, when FUNCTION is pressed, then the ...` | Seq | done |
+| AC-R-PW-10.1 | SeqPatternWriteTests.cpp | `AC-R-PW-10.1 Given a cleared Pattern in Time Submode, when K9 K0 K0 K100 are pressed, then ...` | Seq | done |
+| AC-R-PW-11.1 | SeqPatternWriteTests.cpp | `AC-R-PW-11.1 Given Step Count 12 in Time Submode, when 12 entries are made, then while the ...` | Seq | done |
+| AC-R-PW-12.1 | SeqPatternWriteTests.cpp | `AC-R-PW-12.1 Given time data N T R..., when in Time Submode TAP is pressed three times, ...` | Seq | done |
+| AC-R-PW-13.1 | SeqPatternWriteTests.cpp | `AC-R-PW-13.1 Given Pattern Write and Running, when PITCH MODE, TIME MODE, BACK, K9, K200, ...` | Seq | done |
+| AC-R-PW-14.1 | SeqPatternWriteTests.cpp | `AC-R-PW-14.1 Given Shift 9 set in Pattern Play, when the Mode becomes Pattern Write (no ...` | Seq | done |
+| AC-R-TAPW-1.1 | SeqTapWriteTests.cpp | `AC-R-TAPW-1.1 Given the demo Pattern Running in Pattern Write, when CLEAR is pressed 30 ms ...` | Seq | done |
+| AC-R-TAPW-2.1 | SeqTapWriteTests.cpp | `AC-R-TAPW-2.1 Given tap writing armed on a 16-Step Sixteenth Pattern and no taps, then ...` | Seq | done |
+| AC-R-TAPW-2.2 | SeqTapWriteTests.cpp | `AC-R-TAPW-2.2 Given tap writing armed and no taps yet on a Sixteenth Pattern, when TAP is ...` | Seq | done |
+| AC-R-TAPW-3.1 | SeqTapWriteTests.cpp | `AC-R-TAPW-3.1 Given slots C, E, G and CLEAR pressed during Step 9 of the pass before, when ...` | Seq | done |
+| AC-R-TAPW-4.1 | SeqTapWriteTests.cpp | `AC-R-TAPW-4.1 Given armed, when TAP goes down 15 ms after Step 1's Tick 0 and up at Step 3's ...` | Seq | done |
+| AC-R-TAPW-5.1 | SeqTapWriteTests.cpp | `AC-R-TAPW-5.1 Given armed and the first tap 10 ms before the end of a pass, then the target ...` | Seq | done |
+| AC-R-TAPW-6.1 | SeqTapWriteTests.cpp | `AC-R-TAPW-6.1 Given a completed recording pass, then no click occurs afterwards, further TAP ...` | Seq | done |
+| AC-R-TAPW-7.1 | SeqTapWriteTests.cpp | `AC-R-TAPW-7.1 Given the demo Pattern Running in Pattern Write and CLEAR pressed, when no TAP ...` | Seq | done |
 | AC-R-PP-1.1 | SeqPatternPlayTests.cpp | `AC-R-PP-1.1 Given Shift 3 set while Stopped and Running, when Pattern Key 2 is pressed ...` | Seq | done |
 | AC-R-PP-1.2 | SeqPatternPlayTests.cpp | `AC-R-PP-1.2 Given I-A-1 Running, when Pattern Key 3 is pressed during Step 3 and PITCH ...` | Seq | done |
 | AC-R-PP-2.1 | SeqPatternPlayTests.cpp | `AC-R-PP-2.1 Given Stopped, when Pattern Key 1 is held and Pattern Key 3 pressed, then ...` | Seq | done |
