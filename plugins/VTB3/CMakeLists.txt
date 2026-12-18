@@ -129,12 +129,19 @@ if(TEMPLATE_BUILD_TESTS)
         tests/FlowTests.cpp
         tests/EditorTests.cpp)
 
+    # Hardening: the hidden [.demo] test that writes docs/vtb3/demo.wav (KICKOFF step 6).
+    set(VTB3_HARDENING_TESTS
+        tests/DemoRenderTests.cpp)
+    set_source_files_properties(tests/DemoRenderTests.cpp PROPERTIES
+        COMPILE_DEFINITIONS "VTB3_DEMO_WAV_PATH=\"${PROJECT_SOURCE_DIR}/docs/vtb3/demo.wav\"")
+
     template_add_plugin_tests(VTB3 SOURCES
         ${VTB3_SUPPORT_TESTS}
         ${VTB3_CORE_TESTS}
         ${VTB3_SEQ_TESTS}
         ${VTB3_VOICE_TESTS}
-        ${VTB3_LATER_TESTS})
+        ${VTB3_LATER_TESTS}
+        ${VTB3_HARDENING_TESTS})
 
     # AC-N-2.1: wall-clock test, hidden from the `unit` discovery by its [.perf] tag, Release only,
     # never with sanitizers.
