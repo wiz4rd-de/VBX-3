@@ -1,0 +1,143 @@
+# VTB3 decisions
+
+Decisions taken while implementing `docs/vtb3/SPEC.md` (normative). Each entry: what, why, spec section.
+Later agents append entries with the next free number; entries are not renumbered.
+
+## D-1 Branch name
+**What:** Work is committed on `claude/project-thread-hgqux4`, not on `vtb3` as KICKOFF says. Pull requests
+target `develop`.
+**Why:** The execution environment mandates this branch name and the project owner's git workflow merges into
+`develop`. The content of the work is unaffected.
+**Spec:** KICKOFF "Repository rules".
+
+## D-2 Panel editor deferred
+**What:** Until the Panel slice, `createEditor()` returns `juce::GenericAudioProcessorEditor`.
+`JUCE_EDITOR_WANTS_KEYBOARD_FOCUS` is already set. The editor scale (R-UI-9) is held by the processor as an
+atomic (`setEditorScale`/`getEditorScale`, clamped to 50..200 %) so state save/load is final now.
+**Why:** The first slice is the foundation; the Panel editor has its own slice (PLAN slice 10).
+**Spec:** 10 (Panel), R-UI-9, R-STATE-1.
+
+## D-3 Newer state versions are rejected
+**What:** A state whose `stateVersion` is greater than 1 is ignored entirely (parameters and Memory unchanged).
+States without a version, of a foreign type or that do not parse are also ignored. A version-1 state whose
+`VTB3Memory` child is missing or invalid restores the parameters and keeps the current Memory and Panel state.
+**Why:** R-STATE-2 requires this and requires the deviation from the template rule (FIXED_DECISIONS: load the
+known part of a newer state) to be recorded. A future version may change the meaning of the Memory encoding,
+so a partial load could corrupt patterns silently.
+**Spec:** R-STATE-2, AC-R-STATE-2.1, AC-R-STATE-2.2; template `docs/FIXED_DECISIONS.md`.
+
+## D-4 Own state writer instead of `tmpl::saveVersionedState`
+**What:** `state/StateCodec.cpp` writes the `VTB3` XML itself (same layout as the template: root type, attribute
+`stateVersion`, APVTS children) and adds one child element `VTB3Memory`. The template helper is not extended.
+**Why:** The template helper cannot carry an extra child nor express the reject-newer rule (D-3), and template
+files must stay generic. Fresh history per ADDING_A_PLUGIN section 3: version 1, no migration code.
+**Spec:** R-STATE-1, R-STATE-2; ADDING_A_PLUGIN section 3.
+
+## D-5 Memory encoding in the state
+**What:** `VTB3Memory` attributes: `format="1"`; `p00`..`p63` (Pattern index group*16 + section*8 + number-1),
+each base64 of 34 bytes (step mode, step count, 16 time entries, 16 packed pitch entries); `t1`..`t7` base64
+of 196 bytes (64 Measures x 3 bytes plus 4 bytes of track data such as the DC and Segno markers, see `StateCodec.cpp`); `panel` base64 of 6 bytes
+(selected section, selected pattern, chain end, current Measure, Pattern Play shift); `editorScale` as a decimal
+with 3 places. Decoding is strict: any missing attribute, wrong length, out-of-range value (see
+`isValid` in `seq/Memory.h`) rejects the whole Memory child (D-3 then applies).
+**Why:** Compact, deterministic, byte-exact round trip (AC-R-STATE-1.1) and cheap validation; no partially
+loaded Memory.
+**Spec:** 4.1 to 4.4, R-STATE-1.
+
+## D-6 Image mailbox: newest image wins
+**What:** State load, Memory Reset and test Memory access each produce a `MemoryImage` with a sequence number
+from the same counter as Panel events. Only one pending image is kept; a newer one replaces an unapplied older
+one. A `memoryAccess` image never downgrades a pending `stateLoad`/`memoryReset` kind (the reset semantics of
+those kinds are kept).
+**Why:** N-14 requires lock-free hand-over without allocation on the audio thread; the newest image fully
+defines Memory and Panel state, so older unapplied images have no observable effect.
+**Spec:** N-14, R-STATE-1, 7.0 (Memory Reset).
+
+## D-7 Ordering of events and images inside one block
+**What:** The audio thread drains the event queue at the block start. Events with a sequence number lower than
+the pending image's are applied at sample 0 before the image, whatever their sample offset; the image is
+applied next; events with higher sequence numbers follow at their sample offsets, ordered per R-GEN-2
+(`engine/EventOrder.cpp`).
+**Why:** Sequence order is the user's order; an image replaces the whole state, so an older event applied after
+it would act on the wrong Memory.
+**Spec:** N-14, R-GEN-2.
+
+## D-8 Event queue capacity
+**What:** 256 press events plus room for 2 x 24 release/cancel events (304 slots). A press is dropped when 256
+events are waiting, and its matching release is dropped with it. Each block drains the whole queue.
+**Why:** Releases must never be lost (a lost release leaves a key held); bounded memory per REALTIME_RULES.
+**Spec:** N-14, 7.1 (holds).
+
+## D-9 Per-sample engine, no sub-block splitting
+**What:** `Engine::process` runs sequencer and Voice once per sample for the whole host block, regardless of its
+size. It owns no block-sized buffers, so blocks larger than the prepared size (and up to any size) are
+processed in one pass.
+**Why:** Splitting would need a second transport read per block and would break jump detection in the clock
+(R-CLK-2), which compares the host position at block starts.
+**Spec:** N-1, R-CLK-2.
+
+## D-10 Queued items at prepare and release
+**What:** `prepareToPlay` and `releaseResources` take the non-audio mutex and apply pending events and images
+directly to the engine. Before the first `prepareToPlay`, pushes are applied directly as well.
+**Why:** No audio callback runs at those times, so queued items would otherwise wait for the next block or be
+lost; tests and hosts may change state before playback starts.
+**Spec:** N-14.
+
+## D-11 Performance test only in Release
+**What:** `VTB3Tests: AC-N-2.1 perf` is registered with `CONFIGURATIONS Release` and label `perf`. With the Ninja
+single-config preset it runs only with `ctest --preset linux-release -C Release -L perf`; plain `ctest` skips it.
+It is not built under sanitizers.
+**Why:** Timing limits are meaningless in Debug or ASan builds.
+**Spec:** N-2, AC-N-2.1.
+
+## D-12 Parameter text parsing
+**What:** `getValueForText` accepts the text the parameter displays and a bare number: optional leading `+`,
+number parsed with `std::from_chars`, optional unit (case-insensitive, optional space). Choices match the choice
+name case-insensitively or the 1-based index. Unparseable text returns the current value (no change).
+**Why:** Spec 4.5 fixes the display text; the round trip `text -> value -> text` must be exact, and hosts
+sometimes send bare numbers. Returning the current value is the documented JUCE behaviour for "no change".
+**Spec:** 4.5.
+
+## D-13 Tail length
+**What:** `getTailLengthSeconds()` returns 5.0.
+**Why:** Upper bound for the longest decay plus filter ring at maximum resonance; zero would let hosts cut
+release tails.
+**Spec:** R-OUT-1, Appendix A (envelopes).
+
+## D-14 Bus names
+**What:** Output buses are named `Main` (stereo by default, mono allowed) and `CV/Gate` (stereo, disabled by
+default; left = CV, right = Gate). No input bus. Any other layout is rejected.
+**Spec:** R-OUT-2.
+
+## D-15 Instrumentation semantics
+**What:** `Instrumentation::hooksForSample` is called once per sample only when an instrumentation is installed;
+the `VoiceHooks` struct is reset to "no hook" before each call. `ProbeFrame::sampleTime` counts samples since the
+last `prepareToPlay`. Probe values are `float`. Installing or removing goes through an atomic pointer; with no
+instrumentation the cost is one atomic acquire load per block.
+**Why:** N-8 and N-13 ask for probes and hooks at zero cost when unused.
+**Spec:** N-8, N-13 (H1 to H4).
+
+## D-16 Panel input reset from other threads
+**What:** When a reset of `PanelInput` (held keys, latches) is requested from a non-message thread, the processor
+sets an atomic flag that `getPanelInput()` applies on the next access, instead of `MessageManager::callAsync`.
+**Why:** `callAsync` capturing `this` outlived the processor in pluginval (heap corruption in LV2).
+**Spec:** N-14.
+
+## D-17 Test Memory access replaces the Panel state
+**What:** The test controller's Memory access (`writeMemoryForTesting`) sends an image with Memory and Panel
+state; tests that only want to change Memory copy the current Panel state from the snapshot.
+**Why:** One image type, one application path; matches state load.
+**Spec:** N-13.
+
+## D-18 Deferred ADDING_A_PLUGIN test
+**What:** The "note start is sample-accurate" test of ADDING_A_PLUGIN section 4 is deferred to the MIDI slice
+(AC-R-MIDI-*), since VTB3 does not play MIDI notes in the foundation.
+**Spec:** ADDING_A_PLUGIN section 4, R-MIDI.
+
+## D-19 Voice/sequencer boundary
+**What:** The sequencer emits one `ControlFrame` per sample (latched DAC code, Accent bit, CPU Gate, Slide line,
+Latch event). Everything analog from the slide circuit and pitch CV onward (gate conditioning, envelopes, filter,
+VCA, output, CV/Gate bus values) belongs to `dsp::Voice`. The DAC voltage is `(code + 1) / 12` V
+(`dacVolts`).
+**Why:** Lets the Voice and the sequencer be built and tested in parallel with no shared code but one header.
+**Spec:** Appendix A/B, R-V-*, 7.x.
