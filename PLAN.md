@@ -1,8 +1,8 @@
 # VTB3 implementation plan
 
 Normative source: `docs/vtb3/SPEC.md`. Decisions: `DECISIONS.md`. This file is the task list and the
-architecture contract for parallel work. Status: slices 1 to 11 done (all 196 ACs have passing tests);
-slice 12 (Hardening) is open.
+architecture contract for parallel work. Status: all 12 slices done (all 196 ACs have passing tests); results in
+`REPORT.md`.
 
 ## 1. Vertical slices
 
@@ -21,7 +21,7 @@ Order of KICKOFF step 1. "Owner" names the work stream that does it (see 3).
 | 9 | MIDI and host sync, outputs | 7.11, R-CLK-2, R-CLK-3, R-RUN-3 (MIDI part), R-OUT-1, R-OUT-2 (bus values), R-OUT-4, E-20, E-21, E-25 | AC-R-MIDI-*, AC-R-CLK-2.*, 3.*, AC-R-RUN-3.1, AC-R-OUT-1.1, 2.1, 4.1, AC-E-20.1, 21.1, AC-F-10.1 | Seq (R-CLK-2/3), MIDI/IO | done |
 | 10 | State load effects and Memory Reset | R-STATE-2 (Stop, cancel-release, CPU Gate off), F-9, F-11, E-23 | AC-R-STATE-2.1 (rest), AC-F-9.1, 9.2, AC-F-11.1 | Core + Seq | done |
 | 11 | Panel editor | 5, 11, R-KEY-2 (editor side), N-7, F-1 to F-8 flows | AC-R-GEN-1.1, AC-N-7.1, 7.2, 7.3, AC-F-1.1 to 8.1 | Panel | done |
-| 12 | Hardening | N-1 to N-5, N-10, N-12; demo.wav; README; REPORT; full clean workflow; ASan | AC-N-2.1, 3.1, 5.1 (re-verify), sanitizer run, Standalone check | Hardening | open (next agent) |
+| 12 | Hardening | N-1 to N-5, N-10, N-12; demo.wav; README; REPORT; full clean workflow; ASan | AC-N-2.1, 3.1, 5.1 (re-verify), sanitizer run, Standalone check | Hardening | done |
 
 ## 2. Architecture
 
