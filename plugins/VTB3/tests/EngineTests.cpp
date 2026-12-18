@@ -174,8 +174,19 @@ TEST_CASE("VTB3: event queue keeps 256 events and never drops the release of a q
 
 TEST_CASE("AC-E-28.1 queued events wait while processBlock is not called; the release of C survives", "[engine]")
 {
+    // Pattern Write, Pitch Submode, so that C's press has an observable effect: it writes Pitch Entry 1
+    // (R-PW-6). TAP presses there only sound and move the pointer (R-PW-7), so nothing else writes it.
     TestController c;
+    c.setParameter(params::mode, static_cast<float>(Mode::patternWrite));
+    c.press(Control::pitchMode, 128);
+    c.render(640);
+    REQUIRE(c.state().submode == Submode::pitch);
+    REQUIRE(c.state().pitchPointer == 0);
+    auto before = c.pattern(0, Section::A, 1);
+    before.pitch[0] = PitchEntry { 7, false, true, true, false };
+    c.writePattern(0, Section::A, 1, before);
     c.render(64);
+    REQUIRE(c.pattern(0, Section::A, 1).pitch[0] == before.pitch[0]);
 
     auto& input = c.processor().getPanelInput();
     input.pointerDown(Control::noteC);
@@ -190,6 +201,11 @@ TEST_CASE("AC-E-28.1 queued events wait while processBlock is not called; the re
     c.render(64);
     CHECK((c.state().heldControls & bit(Control::noteC)) == 0);
     CHECK((c.state().heldControls & bit(Control::tap)) == 0);
+    // C's press was applied, not dropped: Pitch Entry 1 is now C (R-PW-6).
+    CHECK(c.pattern(0, Section::A, 1).pitch[0] == PitchEntry {});
+    // The TAP pairs that fitted moved the pointer (R-PW-7): C's press and 128 pairs fill the 256 event
+    // slots (the 128th release uses a reserved slot); later presses were dropped with their releases.
+    CHECK(c.state().pitchPointer == (1 + 128) % 16);
 }
 
 TEST_CASE("VTB3: Panel events reach the sequencer on their sample offset", "[engine]")
@@ -197,7 +213,7 @@ TEST_CASE("VTB3: Panel events reach the sequencer on their sample offset", "[eng
     TestController c;
     ProbeRecorder recorder(4096);
     c.setInstrumentation(&recorder);
-    // The placeholder sequencer has no rules yet; the held-control bits show when events arrive.
+    // The held-control bits show when events arrive.
     c.hold(Control::function, 100);
     c.render(64);
     CHECK((c.state().heldControls & bit(Control::function)) == 0);

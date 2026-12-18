@@ -294,7 +294,7 @@ passing test exists that covers the whole criterion.
 | AC-R-PP-2.2 | SeqPatternPlayTests.cpp | `AC-R-PP-2.2 Given a Chain 1 to 2 Running, when Pattern Key 4 is pressed during Pattern 1, ...` | Seq | done |
 | AC-R-PP-3.1 | SeqPatternPlayTests.cpp | `AC-R-PP-3.1 Given I-A-1 Running, when K200 is pressed, then I-B-1 starts when the pass ...` | Seq | done |
 | AC-R-PP-4.1 | SeqPatternPlayTests.cpp | `AC-R-PP-4.1 Given Stopped, when PITCH MODE is held and F pressed, then the Shift is 5, ...` | Seq | done |
-| AC-R-PP-5.1 | SeqPatternPlayTests.cpp | `AC-R-PP-5.1 Given Stopped with Shift 9 and tuning 0, when TAP is held for 500 ms, then the ...` | Seq | done for the sequencer part (DAC code 35 + Shift, 3.750 V); the output-fundamental part SKIPs while the main output is silent and runs once the Voice is integrated (D-S-3) |
+| AC-R-PP-5.1 | SeqPatternPlayTests.cpp | `AC-R-PP-5.1 Given Stopped with Shift 9 and tuning 0, when TAP is held for 500 ms, then the ...` | Seq | done |
 | AC-R-PP-5.2 | SeqPatternPlayTests.cpp | `AC-R-PP-5.2 Given the tuning tone sounding with Shift 0 (TAP held), when PITCH MODE is ...` | Seq | done |
 | AC-R-PP-6.1 | SeqPatternPlayTests.cpp | `AC-R-PP-6.1 Given Pattern Play Stopped with I-A-1 selected and Shift 0, when CLEAR, TIME ...` | Seq | done |
 | AC-R-TR-1.1 | SeqTrackTests.cpp | `AC-R-TR-1.1 Given Track Play, Stopped, current Measure 2, when CLEAR is pressed, then the ...` | Seq | done |

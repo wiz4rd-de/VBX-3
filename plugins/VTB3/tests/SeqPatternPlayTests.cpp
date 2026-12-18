@@ -301,7 +301,10 @@ TEST_CASE("AC-R-PP-5.1 the tuning tone is DAC code 35 + Shift while TAP is held"
         CHECK(frames[mid].seq.control.dacCode == 35 + shift);
         CHECK_FALSE(frames[mid].seq.control.accent);
         if (shift == 9)
+        {
             CHECK_THAT(dacVolts(frames[mid].seq.control.dacCode), WithinAbs(3.750, 0.0005));
+            CHECK_THAT(frames[mid].voice.cv, WithinAbs(3.750, 0.001)); // Voice CV Probe (A.3)
+        }
 
         const auto* main = out.getReadPointer(0);
         for (int i = 0; i < out.getNumSamples(); ++i)
@@ -311,10 +314,7 @@ TEST_CASE("AC-R-PP-5.1 the tuning tone is DAC code 35 + Shift while TAP is held"
         outputs.push_back(probes.voice(&VoiceProbes::saw));
     }
 
-    // The output's fundamental needs the analog Voice (Appendix A); with the placeholder Voice the main
-    // output is silent and this part is skipped (DECISIONS D-S-3).
-    if (level == 0.0f)
-        SKIP("fundamental needs the Voice (placeholder Voice is silent)");
+    REQUIRE(level > 0.0f); // the tuning tone sounds on the main output
     for (int shift = 0; shift <= 12; ++shift)
     {
         CAPTURE(shift);

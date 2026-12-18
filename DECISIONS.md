@@ -208,10 +208,9 @@ gestures (Test Memory write, Pattern Play start) used by all `Seq*Tests.cpp` and
 **Why:** One definition of the time windows of 13 for all sequencer ACs.
 **Spec:** 13.
 
-## D-S-3 Voice-dependent assertions while the Voice is a placeholder
-**What:** Assertions on the main output in sequencer ACs (only the fundamental part of AC-R-PP-5.1) `SKIP` while
-the main output is silent; the sequencer part (DAC code, Shift, CV volts) is asserted unconditionally.
-**Why:** The Voice is built in a parallel stream; the test runs fully once integrated.
+## D-S-3 Voice-dependent assertions while the Voice is a placeholder (retired)
+**What:** Retired by QA: the Voice is integrated, so AC-R-PP-5.1 now requires a sounding main output and checks
+the fundamentals and the Voice CV Probe (3.750 V within 1 mV at Shift 9) unconditionally. No test skips.
 **Spec:** AC-R-PP-5.1.
 
 ## D-S-4 R-TR-8 on every change of the effective position
