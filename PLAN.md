@@ -292,31 +292,31 @@ passing test exists that covers the whole criterion.
 | AC-R-PP-5.1 | SeqPatternPlayTests.cpp | `AC-R-PP-5.1 Given Stopped with Shift 9 and tuning 0, when TAP is held for 500 ms, then the ...` | Seq | done for the sequencer part (DAC code 35 + Shift, 3.750 V); the output-fundamental part SKIPs while the main output is silent and runs once the Voice is integrated (D-S-3) |
 | AC-R-PP-5.2 | SeqPatternPlayTests.cpp | `AC-R-PP-5.2 Given the tuning tone sounding with Shift 0 (TAP held), when PITCH MODE is ...` | Seq | done |
 | AC-R-PP-6.1 | SeqPatternPlayTests.cpp | `AC-R-PP-6.1 Given Pattern Play Stopped with I-A-1 selected and Shift 0, when CLEAR, TIME ...` | Seq | done |
-| AC-R-TR-1.1 | SeqTrackTests.cpp | `AC-R-TR-1.1 Given Track Play, Stopped, current Measure 2, when CLEAR is pressed, then the ...` | Seq | planned (slice 8) |
-| AC-R-TR-2.1 | SeqTrackTests.cpp | `AC-R-TR-2.1 Given Track Write, Stopped, when FUNCTION is held and K100, 3, 1 are pressed, ...` | Seq | planned (slice 8) |
-| AC-R-TR-3.1 | SeqTrackTests.cpp | `AC-R-TR-3.1 Given Track Write on Track 7, when 64 is entered and FUNCTION released, then ...` | Seq | planned (slice 8) |
-| AC-R-TR-4.1 | SeqTrackTests.cpp | `AC-R-TR-4.1 Given Track Play Running in Measure 2, when FUNCTION is held, then among the ...` | Seq | planned (slice 8) |
-| AC-R-TR-5.1 | SeqTrackTests.cpp | `AC-R-TR-5.1 Given demo Track 1 in Track Play, Stopped at Measure 2, when PITCH MODE is ...` | Seq | planned (slice 8) |
-| AC-R-TR-6.1 | SeqTrackTests.cpp | `AC-R-TR-6.1 Given Track 1 with D.C. Measure 12 and Segno Measure 5 (Memory access), ...` | Seq | planned (slice 8) |
-| AC-R-TR-7.1 | SeqTrackTests.cpp | `AC-R-TR-7.1 Given Track Play Running in Measure 2 Step 7, when stopped and started again, ...` | Seq | planned (slice 8) |
-| AC-R-TR-8.1 | SeqTrackTests.cpp | `AC-R-TR-8.1 Given Track Write, Stopped, current Measure 100 on Track 1, when trackgroup is ...` | Seq | planned (slice 8) |
-| AC-R-TR-9.1 | SeqTrackTests.cpp | `AC-R-TR-9.1 Given Track Write, Stopped, when a Pattern Key, K200, TAP and PITCH MODE + G ...` | Seq | planned (slice 8) |
-| AC-R-TW-1.1 | SeqTrackTests.cpp | `AC-R-TW-1.1 Given demo Track 1 in Track Write at Measure 1, when Running for 3 passes, ...` | Seq | planned (slice 8) |
-| AC-R-TW-2.1 | SeqTrackTests.cpp | `AC-R-TW-2.1 Given that state, when Pattern Key 2 is pressed during Step 3, then I-A-2 ...` | Seq | planned (slice 8) |
-| AC-R-TW-3.1 | SeqTrackTests.cpp | `AC-R-TW-3.1 Given that state with candidate A-2 looping, when PITCH MODE is held and G ...` | Seq | planned (slice 8) |
-| AC-R-TW-4.1 | SeqTrackTests.cpp | `AC-R-TW-4.1 Given candidate A-2 Shift 7 at Measure 1, when TAP is pressed, then Measure 1 ...` | Seq | planned (slice 8) |
-| AC-R-TW-4.2 | SeqTrackTests.cpp | `AC-R-TW-4.2 Given a candidate Chain 1 to 3 with Shift 2 at Measure 4, when TAP is pressed, ...` | Seq | planned (slice 8) |
-| AC-R-TW-4.3 | SeqTrackTests.cpp | `AC-R-TW-4.3 Given Track 7 at Measure 64, when TAP is pressed, then the current Measure is ...` | Seq | planned (slice 8) |
-| AC-R-TW-5.1 | SeqTrackTests.cpp | `AC-R-TW-5.1 Given Running at Measure 4 with a candidate, when CLEAR then TAP are pressed, ...` | Seq | planned (slice 8) |
-| AC-R-TW-6.1 | SeqTrackTests.cpp | `AC-R-TW-6.1 Given Running at Measure 3, when BACK is pressed, then the Segno Measure is 3.` | Seq | planned (slice 8) |
-| AC-R-TW-7.1 | SeqTrackTests.cpp | `AC-R-TW-7.1 Given Measures 1 to 4 = A-1, A-2, A-3, A-4 with D.C. Measure 4 and Segno ...` | Seq | planned (slice 8) |
-| AC-R-TW-8.1 | SeqTrackTests.cpp | `AC-R-TW-8.1 Given Measures 1 to 4 = A-1, A-2, A-3, A-4 with D.C. Measure 4, current ...` | Seq | planned (slice 8) |
-| AC-R-TP-1.1 | SeqTrackTests.cpp | `AC-R-TP-1.1 Given demo Track 1 in Track Play, when Running, then the Measures play 1, 2, ...` | Seq | planned (slice 8) |
-| AC-R-TP-2.1 | SeqTrackTests.cpp | `AC-R-TP-2.1 Given Track Play Running, when Pattern Key 3, K200, BACK, TIME MODE and CLEAR ...` | Seq | planned (slice 8) |
-| AC-R-TP-3.1 | SeqTrackTests.cpp | `AC-R-TP-3.1 Given Track 1 Running in Measure 1, when trackgroup is set to 3, then Measure ...` | Seq | planned (slice 8) |
-| AC-R-TP-4.1 | SeqTrackTests.cpp | `AC-R-TP-4.1 Given a 4-Measure Track with Segno Measure 2, Running, when TAP is pressed in ...` | Seq | planned (slice 8) |
-| AC-R-TP-4.2 | SeqTrackTests.cpp | `AC-R-TP-4.2 Given a pending Track change, when TAP is pressed, then no D.S. jump happens. ...` | Seq | planned (slice 8) |
-| AC-R-TP-5.1 | SeqTrackTests.cpp | `AC-R-TP-5.1 Given demo Track 1 in Track Play, Running and Stopped, when PITCH MODE is held ...` | Seq | planned (slice 8) |
+| AC-R-TR-1.1 | SeqTrackTests.cpp | `AC-R-TR-1.1 Given Track Play, Stopped, current Measure 2, when CLEAR is pressed, then the ...` | Seq | done |
+| AC-R-TR-2.1 | SeqTrackTests.cpp | `AC-R-TR-2.1 Given Track Write, Stopped, when FUNCTION is held and K100, 3, 1 are pressed, ...` | Seq | done |
+| AC-R-TR-3.1 | SeqTrackTests.cpp | `AC-R-TR-3.1 Given Track Write on Track 7, when 64 is entered and FUNCTION released, then ...` | Seq | done |
+| AC-R-TR-4.1 | SeqTrackTests.cpp | `AC-R-TR-4.1 Given Track Play Running in Measure 2, when FUNCTION is held, then among the ...` | Seq | done |
+| AC-R-TR-5.1 | SeqTrackTests.cpp | `AC-R-TR-5.1 Given demo Track 1 in Track Play, Stopped at Measure 2, when PITCH MODE is ...` | Seq | done |
+| AC-R-TR-6.1 | SeqTrackTests.cpp | `AC-R-TR-6.1 Given Track 1 with D.C. Measure 12 and Segno Measure 5 (Memory access), ...` | Seq | done |
+| AC-R-TR-7.1 | SeqTrackTests.cpp | `AC-R-TR-7.1 Given Track Play Running in Measure 2 Step 7, when stopped and started again, ...` | Seq | done |
+| AC-R-TR-8.1 | SeqTrackTests.cpp | `AC-R-TR-8.1 Given Track Write, Stopped, current Measure 100 on Track 1, when trackgroup is ...` | Seq | done |
+| AC-R-TR-9.1 | SeqTrackTests.cpp | `AC-R-TR-9.1 Given Track Write, Stopped, when a Pattern Key, K200, TAP and PITCH MODE + G ...` | Seq | done |
+| AC-R-TW-1.1 | SeqTrackTests.cpp | `AC-R-TW-1.1 Given demo Track 1 in Track Write at Measure 1, when Running for 3 passes, ...` | Seq | done |
+| AC-R-TW-2.1 | SeqTrackTests.cpp | `AC-R-TW-2.1 Given that state, when Pattern Key 2 is pressed during Step 3, then I-A-2 ...` | Seq | done |
+| AC-R-TW-3.1 | SeqTrackTests.cpp | `AC-R-TW-3.1 Given that state with candidate A-2 looping, when PITCH MODE is held and G ...` | Seq | done |
+| AC-R-TW-4.1 | SeqTrackTests.cpp | `AC-R-TW-4.1 Given candidate A-2 Shift 7 at Measure 1, when TAP is pressed, then Measure 1 ...` | Seq | done |
+| AC-R-TW-4.2 | SeqTrackTests.cpp | `AC-R-TW-4.2 Given a candidate Chain 1 to 3 with Shift 2 at Measure 4, when TAP is pressed, ...` | Seq | done |
+| AC-R-TW-4.3 | SeqTrackTests.cpp | `AC-R-TW-4.3 Given Track 7 at Measure 64, when TAP is pressed, then the current Measure is ...` | Seq | done |
+| AC-R-TW-5.1 | SeqTrackTests.cpp | `AC-R-TW-5.1 Given Running at Measure 4 with a candidate, when CLEAR then TAP are pressed, ...` | Seq | done |
+| AC-R-TW-6.1 | SeqTrackTests.cpp | `AC-R-TW-6.1 Given Running at Measure 3, when BACK is pressed, then the Segno Measure is 3.` | Seq | done |
+| AC-R-TW-7.1 | SeqTrackTests.cpp | `AC-R-TW-7.1 Given Measures 1 to 4 = A-1, A-2, A-3, A-4 with D.C. Measure 4 and Segno ...` | Seq | done |
+| AC-R-TW-8.1 | SeqTrackTests.cpp | `AC-R-TW-8.1 Given Measures 1 to 4 = A-1, A-2, A-3, A-4 with D.C. Measure 4, current ...` | Seq | done |
+| AC-R-TP-1.1 | SeqTrackTests.cpp | `AC-R-TP-1.1 Given demo Track 1 in Track Play, when Running, then the Measures play 1, 2, ...` | Seq | done |
+| AC-R-TP-2.1 | SeqTrackTests.cpp | `AC-R-TP-2.1 Given Track Play Running, when Pattern Key 3, K200, BACK, TIME MODE and CLEAR ...` | Seq | done |
+| AC-R-TP-3.1 | SeqTrackTests.cpp | `AC-R-TP-3.1 Given Track 1 Running in Measure 1, when trackgroup is set to 3, then Measure ...` | Seq | done |
+| AC-R-TP-4.1 | SeqTrackTests.cpp | `AC-R-TP-4.1 Given a 4-Measure Track with Segno Measure 2, Running, when TAP is pressed in ...` | Seq | done |
+| AC-R-TP-4.2 | SeqTrackTests.cpp | `AC-R-TP-4.2 Given a pending Track change, when TAP is pressed, then no D.S. jump happens. ...` | Seq | done |
+| AC-R-TP-5.1 | SeqTrackTests.cpp | `AC-R-TP-5.1 Given demo Track 1 in Track Play, Running and Stopped, when PITCH MODE is held ...` | Seq | done |
 | AC-R-LED-1.1 | SeqLedTests.cpp | `AC-R-LED-1.1 The RUN LED is lit exactly while Running (checked across AC-R-RUN-1.1).` | Seq | done |
 | AC-R-LED-0.1 | SeqLedTests.cpp | `AC-R-LED-0.1 Given Track Write, Stopped, demo Track 1, when FUNCTION, CLEAR and PITCH MODE ...` | Seq | done |
 | AC-R-LED-2.1 | SeqLedTests.cpp | `AC-R-LED-2.1 Given Pattern Write, then the LEDs NORMAL MODE, PITCH MODE, TIME MODE are lit ...` | Seq | done |
