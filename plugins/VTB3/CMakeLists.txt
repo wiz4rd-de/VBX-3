@@ -100,6 +100,8 @@ if(TEMPLATE_BUILD_TESTS)
 
     # Voice agent (Appendix A/B, R-V, R-PAR, N-4, N-10).
     set(VTB3_VOICE_TESTS
+        tests/VoiceRig.h
+        tests/VoiceChecks.h
         tests/VoicePitchTests.cpp
         tests/VoiceFilterTests.cpp
         tests/VoiceEnvelopeTests.cpp
