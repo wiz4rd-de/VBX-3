@@ -52,7 +52,17 @@ set(VTB3_DSP_SOURCES
     source/dsp/Voice.h)
 
 # Panel editor (spec 5, 11): source/editor only.
-set(VTB3_EDITOR_SOURCES)
+set(VTB3_EDITOR_SOURCES
+    source/editor/KeyMap.h
+    source/editor/Overlays.cpp
+    source/editor/Overlays.h
+    source/editor/PanelControls.cpp
+    source/editor/PanelControls.h
+    source/editor/PanelEditor.cpp
+    source/editor/PanelEditor.h
+    source/editor/PanelLayout.h
+    source/editor/PanelView.cpp
+    source/editor/PanelView.h)
 
 add_template_plugin(VTB3
     PRODUCT_NAME "VTB3"
