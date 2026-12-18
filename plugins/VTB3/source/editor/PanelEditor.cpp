@@ -114,8 +114,8 @@ PanelEditor::PanelEditor(VTB3AudioProcessor& p)
     if (auto* boundsConstrainer = getConstrainer())
         boundsConstrainer->setFixedAspectRatio(static_cast<double>(baseWidth) / static_cast<double>(baseHeight));
     setResizable(true, true);
-    const double scale = processor.getEditorScale() / 100.0;
-    setSize(juce::roundToInt(baseWidth * scale), juce::roundToInt(baseHeight * scale));
+    knownScale = processor.getEditorScale();
+    setSize(juce::roundToInt(baseWidth * knownScale / 100.0), juce::roundToInt(baseHeight * knownScale / 100.0));
 
     constructed = true;
     startTimer(refreshIntervalMs);
@@ -139,8 +139,22 @@ void PanelEditor::resized()
 {
     const auto scale = static_cast<float>(getWidth()) / static_cast<float>(baseWidth);
     view.setTransform(juce::AffineTransform::scale(scale));
-    if (constructed)
+    if (constructed && !applyingScale)
+    {
         processor.setEditorScale(juce::jlimit(minScale, maxScale, getScalePercent()));
+        knownScale = processor.getEditorScale();
+    }
+}
+
+void PanelEditor::followEditorScale()
+{
+    const double wanted = processor.getEditorScale();
+    if (wanted == knownScale)
+        return;
+    knownScale = wanted;
+    // The loaded scale is kept exactly; the window size is rounded from it and not written back.
+    const juce::ScopedValueSetter<bool> guard(applyingScale, true);
+    setSize(juce::roundToInt(baseWidth * wanted / 100.0), juce::roundToInt(baseHeight * wanted / 100.0));
 }
 
 void PanelEditor::paint(juce::Graphics& g) { g.fillAll(colours::panel); }
@@ -173,8 +187,29 @@ void PanelEditor::visibilityChanged() { parentHierarchyChanged(); }
 void PanelEditor::focusLost(FocusChangeType)
 {
     // Spec 5.2: every control held by a computer key is released as a cancel-release.
-    processor.getPanelInput().focusLost();
+    auto& input = processor.getPanelInput();
+    input.focusLost();
+    // The tracks stop acting: the key-up may arrive while another component has the focus, so the
+    // key's down state in PanelInput is cleared now (no event: the hold was just cancel-released).
+    const auto& map = keyMap();
+    for (std::size_t i = 0; i < map.size(); ++i)
+    {
+        if (keyTracks[i].active)
+            input.keyUp(map[i].control);
+        keyTracks[i].active = false;
+    }
     refresh(false);
+}
+
+void PanelEditor::focusGained(FocusChangeType) { resyncKeys(); }
+
+void PanelEditor::resyncKeys()
+{
+    // Key events went elsewhere while the focus was away. A key that is down now acts only after it
+    // has been released and pressed again (R-KEY-2); a key that went up meanwhile can be pressed again.
+    const auto& map = keyMap();
+    for (std::size_t i = 0; i < map.size(); ++i)
+        keyTracks[i] = { keyStateQuery(map[i].keyCode), false };
 }
 
 // ---- Computer keys (5.2) --------------------------------------------------------------------------
@@ -325,6 +360,7 @@ void PanelEditor::timerCallback()
         initialFocusDone = true;
         takeFocus();
     }
+    followEditorScale();
     refresh(true);
 }
 

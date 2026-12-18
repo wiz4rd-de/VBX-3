@@ -36,6 +36,7 @@ public:
     bool keyPressed(const juce::KeyPress& key) override;
     bool keyStateChanged(bool isKeyDown) override;
     void focusLost(FocusChangeType cause) override;
+    void focusGained(FocusChangeType cause) override;
     void mouseDown(const juce::MouseEvent& e) override;
     void parentHierarchyChanged() override;
     void visibilityChanged() override;
@@ -94,6 +95,12 @@ private:
     bool isDrawnLatched(Control control) const override { return (drawnKeys[static_cast<std::size_t>(index(control))] & 2u) != 0; }
     void inputChanged() override { refresh(false); }
 
+    /** Resizes to the processor's editor scale when it differs from the one last applied or written
+        here (a state load while the editor is open, R-STATE-2). */
+    void followEditorScale();
+    /** Sets the computer-key tracks to the keys' current state, none active (focus gained). */
+    void resyncKeys();
+
     /** Diff of the drawn state; `readSnapshot` false skips the snapshot copy (pointer actions). */
     void refresh(bool readSnapshot);
     void repaintRegion(juce::Rectangle<int> area);
@@ -142,6 +149,10 @@ private:
     std::function<bool()> focusQuery;
 
     bool constructed = false;
+    /** Editor scale (percent) last applied from or written to the processor. */
+    double knownScale = 100.0;
+    /** True while followEditorScale() resizes, so resized() does not write the scale back. */
+    bool applyingScale = false;
     bool initialFocusDone = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PanelEditor)

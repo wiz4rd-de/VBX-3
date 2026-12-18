@@ -412,3 +412,20 @@ Track through Memory access (its Given is "that Track"); AC-F-6.1 builds it thro
 for 1.3 s and measures the B.2 SAW-based fundamental over 1.0 s from 0.2 s after the Note start; "higher" is checked
 as more than 50 cents above the centred value (+0.1 `tuning` is +70 cents).
 **Spec:** 13 (Flows), B.2.
+## D-Q-1 Open editor follows a loaded editor scale
+**What:** The refresh timer compares the processor's editor scale with the one the editor last applied or wrote.
+When they differ (a state load, R-STATE-2), the editor resizes to the new scale; this resize does not write the
+scale back, so a scale that maps to no whole pixel size (for example 133.333 %) is kept exactly. A resize by the
+user writes the scale as before (D-P-2).
+**Why:** R-STATE-2: "an open editor resizes to the loaded editor scale". The state load may run on any thread, so
+the message-thread timer applies it (within one refresh interval).
+**Spec:** R-STATE-2, R-UI-9, N-7.
+
+## D-Q-2 Computer keys across a focus change
+**What:** On focus loss the editor cancel-releases key holds (`PanelInput::focusLost`), then clears the keys' down
+state in `PanelInput` without an event and marks every key track inactive. On focus gain every track is set to
+the key's current state (down per the key-state query, inactive): a key that went up while the focus was away
+acts on its next press; a key still down acts only after it has been released and pressed again.
+**Why:** Key-up events go to another component while the editor has no focus; without the resync the next press
+of such a key looked like auto-repeat and was lost.
+**Spec:** 5.2, R-KEY-2.

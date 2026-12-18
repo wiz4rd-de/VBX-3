@@ -271,6 +271,56 @@ TEST_CASE("AC-N-7.1 The editor constructs within 500 ms (Release) and paints one
         const auto image = paint(*panel);
         CHECK(sameColour(pixelAt(image, *panel, { 600.0f, 345.0f }), colours::panel));
     }
+
+    SECTION("an open editor resizes to the scale of a loaded state (R-STATE-2) and keeps it")
+    {
+        juce::MemoryBlock state;
+        {
+            VTB3AudioProcessor source;
+            source.setEditorScale(150.0);
+            source.getStateInformation(state);
+        }
+        VTB3AudioProcessor processor;
+        std::unique_ptr<juce::AudioProcessorEditor> editor(processor.createEditor());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        REQUIRE(panel != nullptr);
+        REQUIRE(editor->getWidth() == 1200);
+
+        processor.setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+        CHECK(processor.getEditorScale() == 150.0);
+        panel->timerCallback();
+        CHECK(editor->getWidth() == 1800);
+        CHECK(editor->getHeight() == 876);
+        CHECK(processor.getEditorScale() == 150.0);
+
+        // A further refresh and resized() keep the loaded scale; the next save carries it.
+        panel->timerCallback();
+        editor->resized();
+        CHECK(editor->getWidth() == 1800);
+        juce::MemoryBlock saved;
+        processor.getStateInformation(saved);
+        VTB3AudioProcessor restored;
+        restored.setStateInformation(saved.getData(), static_cast<int>(saved.getSize()));
+        CHECK(restored.getEditorScale() == 150.0);
+
+        // A scale that does not map to whole pixels is kept exactly, not rounded by the window size.
+        {
+            VTB3AudioProcessor source;
+            source.setEditorScale(133.333);
+            source.getStateInformation(state);
+        }
+        processor.setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+        panel->timerCallback();
+        CHECK(editor->getWidth() == 1600);
+        panel->timerCallback();
+        CHECK(processor.getEditorScale() == 133.333);
+
+        // A resize by the user afterwards is written as before.
+        editor->setSize(600, 292);
+        CHECK(processor.getEditorScale() == 50.0);
+        panel->timerCallback();
+        CHECK(editor->getWidth() == 600);
+    }
 }
 
 // ---- AC-N-7.2 ------------------------------------------------------------------------------------
@@ -362,6 +412,45 @@ TEST_CASE("AC-N-7.3 Given the editor without a display and its key-state query r
         CHECK(heldBySequencer(c, Control::noteC));
         CHECK(c.state().pitchPointer == 2);
         rig.keyUp('A');
+    }
+
+    SECTION("a key that went up while the focus was away acts on its next press after focus returns")
+    {
+        rig.keyDown('A');
+        c.render(640);
+        REQUIRE(heldBySequencer(c, Control::noteC));
+        REQUIRE(c.state().pitchPointer == 1);
+
+        rig.editor->focusLost(juce::Component::focusChangedDirectly);
+        c.render(640);
+        CHECK_FALSE(heldBySequencer(c, Control::noteC));
+
+        rig.keysDown.erase('A'); // key up while another component has the focus: no keyStateChanged
+        rig.editor->focusGained(juce::Component::focusChangedDirectly);
+        rig.keyDown('A');
+        c.render(640);
+        CHECK(heldBySequencer(c, Control::noteC));
+        CHECK(c.state().pitchPointer == 2);
+        rig.keyUp('A');
+        c.render(640);
+        CHECK_FALSE(heldBySequencer(c, Control::noteC));
+
+        // A key still down when the focus returns acts only after release and a new press.
+        rig.keyDown('D');
+        c.render(640);
+        REQUIRE(heldBySequencer(c, Control::noteE));
+        rig.editor->focusLost(juce::Component::focusChangedDirectly);
+        rig.editor->focusGained(juce::Component::focusChangedDirectly);
+        rig.editor->keyStateChanged(true);
+        c.render(640);
+        CHECK_FALSE(heldBySequencer(c, Control::noteE));
+        CHECK(c.state().pitchPointer == 3);
+        rig.keyUp('D');
+        rig.keyDown('D');
+        c.render(640);
+        CHECK(heldBySequencer(c, Control::noteE));
+        CHECK(c.state().pitchPointer == 4);
+        rig.keyUp('D');
     }
 
     SECTION("the release by focus loss is a cancel-release: a FUNCTION gesture is cancelled")
