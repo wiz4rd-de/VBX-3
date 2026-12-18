@@ -5,7 +5,7 @@ plan and AC-to-test table: [`PLAN.md`](PLAN.md); decisions: [`DECISIONS.md`](DEC
 [`docs/vtb3/voice-measurements.md`](docs/vtb3/voice-measurements.md).
 
 The work is on branch `claude/project-thread-hgqux4` (not `vtb3` as KICKOFF says) and targets `develop`, per
-DECISIONS D-1. Nothing was pushed.
+DECISIONS D-1. It is merged into `develop` through a pull request; `main` is updated only when the owner says so.
 
 ## 1. What was built
 
