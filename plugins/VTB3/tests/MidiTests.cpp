@@ -461,6 +461,73 @@ TEST_CASE("AC-R-MIDI-5.1 Given Pitch Submode and MIDI note 36 held, when the A N
     CHECK_FALSE(latches[0].slide);
 }
 
+TEST_CASE("VTB3: MIDI events come after the Panel events of their sample (R-GEN-2); MIDI note-ons are ignored "
+          "until the Panel sound's CPU Gate off has taken effect (R-MIDI-5, A-40)",
+          "[midi][seq]")
+{
+    TestController c;
+    setMode(c, Mode::patternWrite);
+    SeqRecorder r(40000);
+    c.setInstrumentation(&r);
+    c.press(Control::pitchMode, 100);
+    const std::int64_t s = 10000;
+    c.noteOn(36, 80, s); // same sample as the A press: the Panel sound starts first, the note-on is ignored
+    c.hold(Control::noteA, s);
+    const std::int64_t releaseA = 20000;
+    c.release(Control::noteA, releaseA);
+    const auto gateOff = serviceTickEdge(c, releaseA, 2.35);
+    c.noteOn(40, 80, gateOff - 1); // the Panel sound is still on: ignored
+    c.noteOn(43, 80, gateOff + 10); // accepted; CPU Gate on 2.0 ms after the Panel sound's gate off
+    c.noteOff(43, 30000);
+    c.noteOff(40, 30000);
+    c.noteOff(36, 30000);
+    c.render(40000);
+    c.setInstrumentation(nullptr);
+
+    const auto panelOn = serviceTickEdge(c, s, 1.0);
+    CHECK(r.rises == std::vector<std::int64_t> { panelOn, gateOff + twoMs });
+    CHECK(r.falls == std::vector<std::int64_t> { gateOff, 30000 });
+    const auto latches = r.latchesIn(0, 40000);
+    REQUIRE(latches.size() == 2);
+    CHECK(latches[0].t == panelOn);
+    CHECK(latches[0].code == 32);
+    CHECK(latches[1].t == gateOff + 10);
+    CHECK(latches[1].code == 30);
+}
+
+TEST_CASE("VTB3: a state load and Memory Reset release held MIDI notes with CPU Gate off on the load sample "
+          "(R-STATE-2, F-9)",
+          "[midi][state]")
+{
+    juce::MemoryBlock fresh;
+    {
+        VTB3AudioProcessor p;
+        p.getStateInformation(fresh);
+    }
+    for (const bool reset : { false, true })
+    {
+        CAPTURE(reset);
+        TestController c;
+        SeqRecorder r(20000);
+        c.setInstrumentation(&r);
+        c.noteOn(36, 80, 1000);
+        c.noteOn(43, 80, 2000);
+        c.render(6400);
+        REQUIRE(c.state().heldMidiNotes == (midiBit(36) | midiBit(43)));
+        if (reset)
+            c.confirmMemoryReset();
+        else
+            c.processor().setStateInformation(fresh.getData(), static_cast<int>(fresh.getSize()));
+        c.noteOff(43, 8000); // no longer held: nothing
+        c.render(20000 - 6400);
+        c.setInstrumentation(nullptr);
+        CHECK(c.state().heldMidiNotes == 0);
+        CHECK(r.rises == std::vector<std::int64_t> { 1000 });
+        CHECK(r.falls == std::vector<std::int64_t> { 6400 });
+        CHECK(r.latchesIn(6400, 20000).empty());
+    }
+}
+
 // ---- R-MIDI-6, E-25 ---------------------------------------------------------------------------------------
 
 TEST_CASE("AC-R-MIDI-6.1 Given two held MIDI notes, when CC 123 arrives, then the gate goes off on that sample; the "

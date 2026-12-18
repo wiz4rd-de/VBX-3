@@ -131,3 +131,20 @@ if(TEMPLATE_BUILD_TESTS)
         set_tests_properties("VTB3Tests: AC-N-2.1 perf" PROPERTIES LABELS perf RUN_SERIAL TRUE)
     endif()
 endif()
+
+# AC-N-5.1: an ID-named CTest entry for the template's pluginval tests. The pluginval tests become
+# the setup of a fixture that this entry requires, so it runs them (once) and fails ("Not Run") when
+# either fails: `ctest -R AC-N-5.1` or `ctest -L pluginval`.
+set(VTB3_PLUGINVAL_TESTS)
+foreach(format VST3 LV2)
+    if(TEST "pluginval: VTB3 ${format}")
+        list(APPEND VTB3_PLUGINVAL_TESTS "pluginval: VTB3 ${format}")
+    endif()
+endforeach()
+if(VTB3_PLUGINVAL_TESTS)
+    set_tests_properties(${VTB3_PLUGINVAL_TESTS} PROPERTIES FIXTURES_SETUP VTB3_pluginval)
+    add_test(NAME "VTB3: AC-N-5.1 the template's pluginval tests pass for VTB3" COMMAND ${CMAKE_COMMAND} -E true)
+    set_tests_properties("VTB3: AC-N-5.1 the template's pluginval tests pass for VTB3" PROPERTIES
+        LABELS pluginval
+        FIXTURES_REQUIRED VTB3_pluginval)
+endif()

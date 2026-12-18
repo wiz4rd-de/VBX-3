@@ -73,6 +73,12 @@ TEST_CASE("AC-N-3.1 no heap allocation inside processBlock during the demo rende
     renderDemoPattern(processor);
     CHECK(allocationCount() == 0);
     resetAllocationCount();
+
+    // Beyond the criterion: the second render of N-2 (MIDI note, then Stopped) does not allocate either.
+    CountingProcessor midiProcessor;
+    renderNoteThenSilence(midiProcessor);
+    CHECK(allocationCount() == 0);
+    resetAllocationCount();
 }
 
 TEST_CASE("AC-N-2.1 rendering speed", "[.perf]")
