@@ -927,12 +927,14 @@ void Sequencer::tapWritePress() noexcept
     sustainKeys = 0;
 }
 
-void Sequencer::tapWriteRelease(bool cancel) noexcept
+void Sequencer::tapWriteRelease() noexcept
 {
     if (!tapHeld)
         return;
     tapHeld = false;
-    sustainKeys = cancel ? 0u : heldPatternKeys();
+    // R-TAPW-4: the Note ends at the later of the TAP release and the release of the last held
+    // Pattern Key. A cancel-release (R-KEY-2) is a release here too; it does nothing more.
+    sustainKeys = heldPatternKeys();
     if (sustainKeys == 0 && tapNoteSounding() && !soundEnding)
         scheduleSoundOff(Owner::tap);
 }

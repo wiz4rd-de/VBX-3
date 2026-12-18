@@ -104,7 +104,7 @@ void Sequencer::onRelease(Control control, bool cancel) noexcept
         if (running)
         {
             if (control == Control::tap)
-                tapWriteRelease(cancel);
+                tapWriteRelease();
             else if (const int n = patternKeyNumber(control); n > 0)
                 sustainKeyReleased(n);
         }

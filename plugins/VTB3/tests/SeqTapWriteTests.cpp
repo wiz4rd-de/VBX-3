@@ -240,6 +240,37 @@ TEST_CASE("AC-R-TAPW-4.1 holding TAP or a Pattern Key writes Ties", "[seq][tapw]
     }
 }
 
+TEST_CASE("VTB3 tap write: a cancel-release of TAP keeps the tap Note that a held Pattern Key sustains "
+          "(R-TAPW-4, R-KEY-2)",
+          "[seq][tapw]")
+{
+    TestController c;
+    SeqRecorder r(48000 * 8);
+    c.setInstrumentation(&r);
+    startPatternWrite(c, nullptr);
+    c.hold(patternKey(1), stepTick(1, 5)); // pointer hold: not cancelled by the focus loss
+    c.press(Control::clear, stepTick(1, 9) + 3000);
+    const auto press = stepTick(2, 1) + c.samples(0.015);
+    c.keyDown(Control::tap, press);
+    const auto cancelAt = stepTick(2, 2) + 2000;
+    c.loseFocus(cancelAt); // TAP ends as a cancel-release
+    c.keyUp(Control::tap, stepTick(2, 3) + 1000);
+    const auto up = stepTick(2, 4) + 2000;
+    c.release(patternKey(1), up);
+    c.renderUntil(stepTick(3, 1) - 10);
+    c.setInstrumentation(nullptr);
+
+    const auto p = c.pattern(0, Section::A, 1);
+    const TimeEntry N = TimeEntry::note, T = TimeEntry::tie, R = TimeEntry::rest;
+    const std::array<TimeEntry, 16> expected { N, T, T, T, R, R, R, R, R, R, R, R, R, R, R, R };
+    CHECK(p.time == expected);
+    // The Note sounds on through the cancel-release and ends after the Pattern Key's release.
+    CHECK(SeqRecorder::in(r.falls, press + 1, up).empty()); // the click ends on the press sample (R-TAPW-2)
+    const auto falls = SeqRecorder::in(r.falls, up, stepTick(3, 1));
+    REQUIRE(!falls.empty());
+    CHECK(falls[0] == serviceTickEdge(c, up, 2.35));
+}
+
 TEST_CASE("AC-R-TAPW-5.1 a first tap near the pass end records the next pass", "[seq][tapw]")
 {
     TestController c;

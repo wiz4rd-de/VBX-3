@@ -17,14 +17,17 @@ atomic (`setEditorScale`/`getEditorScale`, clamped to 50..200 %) so state save/l
 **Why:** The first slice is the foundation; the Panel editor has its own slice (PLAN slice 10).
 **Spec:** 10 (Panel), R-UI-9, R-STATE-1.
 
-## D-3 Newer state versions are rejected
-**What:** A state whose `stateVersion` is greater than 1 is ignored entirely (parameters and Memory unchanged).
-States without a version, of a foreign type or that do not parse are also ignored. A version-1 state whose
-`VTB3Memory` child is missing or invalid restores the parameters and keeps the current Memory and Panel state.
+## D-3 Which states are rejected
+**What:** A state is rejected as a whole (parameters, Memory, Panel state and editor scale unchanged) if it does
+not parse, has a root type other than `VTB3`, has a `stateVersion` above 1, or has a `VTB3Memory` child that is
+present but invalid (see D-5). A state without `VTB3Memory` loads the parameters only (Memory, Panel state,
+Running state, Submode, holds, latches and held MIDI notes unchanged). A state without a version attribute
+(version 0) loads like version 1.
 **Why:** R-STATE-2 requires this and requires the deviation from the template rule (FIXED_DECISIONS: load the
 known part of a newer state) to be recorded. A future version may change the meaning of the Memory encoding,
-so a partial load could corrupt patterns silently.
-**Spec:** R-STATE-2, AC-R-STATE-2.1, AC-R-STATE-2.2; template `docs/FIXED_DECISIONS.md`.
+so a partial load could corrupt patterns silently. Unversioned states pass through the template's migration
+path for older versions, which for VTB3 has no steps.
+**Spec:** R-STATE-2, AC-R-STATE-2.1, AC-R-STATE-2.2, G-33; template `docs/FIXED_DECISIONS.md`.
 
 ## D-4 Own state writer instead of `tmpl::saveVersionedState`
 **What:** `state/StateCodec.cpp` writes the `VTB3` XML itself (same layout as the template: root type, attribute
@@ -39,7 +42,7 @@ each base64 of 34 bytes (step mode, step count, 16 time entries, 16 packed pitch
 of 196 bytes (64 Measures x 3 bytes plus 4 bytes of track data such as the DC and Segno markers, see `StateCodec.cpp`); `panel` base64 of 6 bytes
 (selected section, selected pattern, chain end, current Measure, Pattern Play shift); `editorScale` as a decimal
 with 3 places. Decoding is strict: any missing attribute, wrong length, out-of-range value (see
-`isValid` in `seq/Memory.h`) rejects the whole Memory child (D-3 then applies).
+`isValid` in `seq/Memory.h`) rejects the whole state (D-3).
 **Why:** Compact, deterministic, byte-exact round trip (AC-R-STATE-1.1) and cheap validation; no partially
 loaded Memory.
 **Spec:** 4.1 to 4.4, R-STATE-1.
@@ -63,10 +66,11 @@ it would act on the wrong Memory.
 **Spec:** N-14, R-GEN-2.
 
 ## D-8 Event queue capacity
-**What:** 256 press events plus room for 2 x 24 release/cancel events (304 slots). A press is dropped when 256
-events are waiting, and its matching release is dropped with it. Each block drains the whole queue.
+**What:** 256 slots for events of any kind (press, release, cancel-release) plus room for 2 x 24 releases (304
+slots). A press is dropped when 256 events of any kind are waiting, and its matching release is dropped with it;
+the release of a queued press is never dropped. Each block drains the whole queue.
 **Why:** Releases must never be lost (a lost release leaves a key held); bounded memory per REALTIME_RULES.
-**Spec:** N-14, 7.1 (holds).
+**Spec:** N-14, E-28, 7.1 (holds).
 
 ## D-9 Per-sample engine, no sub-block splitting
 **What:** `Engine::process` runs sequencer and Voice once per sample for the whole host block, regardless of its
@@ -211,8 +215,9 @@ the main output is silent; the sequencer part (DAC code, Shift, CV volts) is ass
 **Spec:** AC-R-PP-5.1.
 
 ## D-S-4 R-TR-8 on every change of the effective position
-**What:** Whenever the effective trackgroup/Track changes (in any Mode, Running or Stopped), the playing Track and
-measure follow R-TR-8 (measure 1 of the new Track).
+**What:** Whenever the effective trackgroup/Track changes (in any Mode, Running or Stopped), the playing Track
+follows it, and the current Measure becomes 1 only if it exceeds the new Track's Run-on Limit (R-TR-8);
+otherwise it is kept.
 **Why:** Simplest consistent rule; the spec lists the effect without restricting it to one Mode.
 **Spec:** R-TR-8.
 
@@ -246,9 +251,14 @@ Tick schedule for Latch and gate on.
 the Pattern about to play with Step 0.
 **Spec:** N-13, 7.4.
 
-## D-S-11 TAP cancel-release during tap writing
-**What:** A cancel-release of TAP during tap writing ends the tap Note immediately, regardless of sustain keys.
-**Spec:** R-TAPW-*, R-GEN-3.
+## D-S-11 TAP cancel-release during tap writing (corrected by QA)
+**What:** A cancel-release of TAP during tap writing acts on the tap Note like a normal TAP release (R-TAPW-4):
+the Note ends at the later of the TAP release and the release of the last Pattern Key held since before it;
+a Pattern Key still held keeps the Note on and writes Ties. It does nothing else (R-KEY-2). The earlier entry
+(the cancel-release ended the Note at once, ignoring held Pattern Keys) contradicted R-TAPW-4 and is withdrawn.
+**Why:** R-KEY-2 limits a cancel-release to ending sounds; ending a Note that R-TAPW-4 still sustains is not one
+of its effects. Test: `VTB3 tap write: a cancel-release of TAP keeps the tap Note that a held Pattern Key sustains`.
+**Spec:** R-TAPW-4, R-KEY-2.
 
 ## D-S-12 Track Play TAP while another trackgroup is shown
 **What:** In Track Play, TAP is ignored while the selected trackgroup differs from the playing Track's.

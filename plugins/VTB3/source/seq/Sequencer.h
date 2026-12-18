@@ -214,7 +214,7 @@ private:
     void tapStepStart(double tickTime) noexcept;
     void tapClickOff(double tickTime) noexcept;
     void tapWritePress() noexcept;
-    void tapWriteRelease(bool cancel) noexcept;
+    void tapWriteRelease() noexcept;
     void sustainKeyReleased(int patternKeyNumber) noexcept;
     void armTapWriting() noexcept;
     bool tapNoteSounding() const noexcept { return soundOn && soundOwner == Owner::tap; }
