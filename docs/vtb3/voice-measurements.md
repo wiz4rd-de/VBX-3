@@ -4,7 +4,8 @@ Measured values of the Voice (Appendix A circuit model, `plugins/VTB3/source/dsp
 Appendix B and the Voice acceptance criteria. Measured with the Release build (`linux-release`) by the Voice
 tests (`plugins/VTB3/tests/Voice*Tests.cpp`); every value below is printed by
 `VTB3_VOICE_REPORT=1 build/linux-release/plugins/VTB3/VTB3Tests "[voice]"`. Procedures are those of B.2
-(`tests/VoiceChecks.h`, `tests/support/Measure.h`). No criterion was set to a measured value; all pass as
+(`tests/VoiceChecks.h`, `tests/support/Measure.h`); the sine levels of R-V-8 and R-V-16 use a window of a whole
+number of cycles (at least 0.5 s) with the test frequency adjusted by less than 0.01 % (`integerCycleWindow`). No criterion was set to a measured value; all pass as
 written. The sequencer was not used (DECISIONS.md D-V-5).
 
 ## B.1 Virtual trimmers
@@ -67,9 +68,9 @@ ring 499.999 Hz, 2.4500 dB/ms; 48 kHz TM3 103894.7, G_RES 0.77171, ring 500.000 
 | | at cutoff 1 / cutoff 0 | 3.0..5.0 / 1.6..2.6 dB/ms | 3.861 / 2.341 | 3.859 / 2.340 | 3.859 / 2.340 |
 | | 27 stability combinations | pass | pass | pass | pass |
 | | LADDER step overshoot at resonance 0 | < 1 dB | 0 dB | 0 dB | 0 dB |
-| AC-R-V-8.1 | f3 / I_f | 6.81 Hz/uA +- 3 % | 6.708 | 6.708 (f3 51.0 Hz) | 6.708 |
-| | 64 f3 -> 128 f3 | 23.3 +- 1.0 dB | 23.60 | 23.55 | 23.40 |
-| | 16 f3 -> 32 f3 | 17.5 +- 1.0 dB | 17.41 | 17.40 | 17.39 |
+| AC-R-V-8.1 | f3 / I_f | 6.81 Hz/uA +- 3 % | 6.811 | 6.812 (f3 51.79 Hz) | 6.812 |
+| | 64 f3 -> 128 f3 | 23.3 +- 1.0 dB | 23.64 | 23.58 | 23.43 |
+| | 16 f3 -> 32 f3 | 17.5 +- 1.0 dB | 17.51 | 17.51 | 17.50 |
 | AC-R-V-9.1 | I_f span envmod 0 / 1 | 0.89 / 5.3 oct +- 10 % | 0.897 / 5.381 | 0.897 / 5.381 | 0.897 / 5.380 |
 | | resting I_f drop envmod 0 -> 1 | 1.48 oct +- 15 % | 1.484 | 1.484 | 1.484 |
 | AC-R-V-10.1 | ENV above 9.5 V after trigger | <= 1.2 ms | 0.431 ms | 0.417 ms | 0.417 ms |
@@ -89,8 +90,8 @@ ring 499.999 Hz, 2.4500 dB/ms; 48 kHz TM3 103894.7, G_RES 0.77171, ring 500.000 
 | | I_f peak after trigger at resonance 1 | 25..80 ms | 33.56 | 33.56 | 33.57 |
 | | third accented peak above the first (130 BPM) | >= 0.3 oct | 0.429 | 0.430 | 0.429 |
 | | spread of the three peaks at accent 0 | <= 0.02 oct | 0.0076 | 0.0076 | 0.0076 |
-| AC-R-V-16.1 | v3 corner, filter branch | 71.6 Hz +- 3 % | 71.00 | 71.00 | 71.00 |
-| | v3 corner, resonance branch | 156 Hz +- 3 % | 155.0 | 155.0 | 155.0 |
+| AC-R-V-16.1 | v3 corner, filter branch | 71.6 Hz +- 3 % | 71.51 | 71.51 | 71.51 |
+| | v3 corner, resonance branch | 156 Hz +- 3 % | 155.07 | 155.08 | 155.07 |
 | | resonance branch / filter branch at 2 kHz | 2.17 +- 10 % | 2.179 | 2.178 | 2.172 |
 
 AC-R-V-19.1 is the 44.1 and 96 kHz columns above (one test case per R-V check and rate).

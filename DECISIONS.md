@@ -445,3 +445,11 @@ acts on its next press; a key still down acts only after it has been released an
 **Why:** Key-up events go to another component while the editor has no focus; without the resync the next press
 of such a key looked like auto-repeat and was lost.
 **Spec:** 5.2, R-KEY-2.
+
+## D-Q-3 Window of the B.2 sine level
+**What:** The sine-level measurement (R-V-8, R-V-16) picks the smallest whole cycle count c whose window fills at
+least max(0.5 s, 4 periods), sets N = round(c fs / f) and measures at c fs / N, so the test frequency moves by at
+most 0.5 / N (below 0.01 %); the test asserts that the move is below 0.1 %. The earlier helper rounded the
+frequency to the 2 Hz grid of a fixed 0.5 s window (up to 2 % at 50 Hz), against B.2. Measured afterwards
+(48 kHz): f3 51.79 Hz, 6.812 Hz/uA; v3 corners 71.51 Hz and 155.08 Hz (`docs/vtb3/voice-measurements.md`).
+**Spec:** B.2 "Level of a sine", R-V-8, R-V-16.

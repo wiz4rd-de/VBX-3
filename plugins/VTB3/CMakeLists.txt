@@ -100,6 +100,7 @@ if(TEMPLATE_BUILD_TESTS)
 
     # Sequencer agent (rules 7.0 to 7.10).
     set(VTB3_SEQ_TESTS
+        tests/SeqTestSupport.h
         tests/SeqGestureTests.cpp
         tests/SeqModeRunTests.cpp
         tests/SeqClockTests.cpp

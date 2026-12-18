@@ -355,7 +355,7 @@ inline Spectrum spectrum(const Signal& s, double fs, std::size_t start, std::siz
 }
 
 /** Amplitude of a sine of frequency f by single-bin DFT over n samples from `start` (B.2). The
-    frequency should make n f / fs an integer (see adjustToIntegerCycles). */
+    frequency should make n f / fs an integer (see integerCycleWindow). */
 inline double singleBinAmplitude(const Signal& s, double fs, double f, std::size_t start, std::size_t n)
 {
     double re = 0.0, im = 0.0;
@@ -373,6 +373,24 @@ inline double adjustToIntegerCycles(double f, double fs, std::size_t n)
 {
     const double cycles = std::max(1.0, std::round(f * static_cast<double>(n) / fs));
     return cycles * fs / static_cast<double>(n);
+}
+
+/** B.2 "Level of a sine": a window of N samples holding a whole number of cycles of a frequency
+    adjusted from f by much less than 0.1 %. The cycle count c is the smallest that fills at least
+    `minSamples`; N = round(c fs / f) and the adjusted frequency is c fs / N, so the relative
+    adjustment is at most 0.5 / N. */
+struct IntegerCycleWindow
+{
+    double frequency = 0.0;  ///< adjusted frequency
+    std::size_t samples = 0; ///< N
+    double cycles = 0.0;     ///< c
+};
+
+inline IntegerCycleWindow integerCycleWindow(double f, double fs, std::size_t minSamples)
+{
+    const double c = std::max(1.0, std::ceil(static_cast<double>(minSamples) * f / fs));
+    const double n = std::max(1.0, std::round(c * fs / f));
+    return { c * fs / n, static_cast<std::size_t>(n), c };
 }
 
 // ---- Edges of logic signals ------------------------------------------------------------------------

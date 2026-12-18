@@ -155,13 +155,17 @@ inline void checkStability(double fs, float cutoff, float envmod, float accent)
 // ---- Levels of sines through Hooks (B.2 "Level of a sine") ------------------------------------------
 
 /** Amplitude of `probe` for a sine of `amplitude` at `frequency` driven through H1 (v_in) or H3
-    (VCFOUT), single-bin DFT after 0.5 s settling. Returns the adjusted frequency too. */
+    (VCFOUT), single-bin DFT after 0.5 s settling (B.2 "Level of a sine"): the window holds a whole
+    number of cycles (at least 0.5 s and 4 cycles) of a frequency adjusted by less than 0.1 %.
+    Returns the adjusted frequency too. */
 inline std::pair<double, double> sineLevel(double fs, const VoiceParameters& p, bool viaH3, double amplitude, double frequency,
                                            float VoiceProbes::*probe, const VoiceParameters* other = nullptr)
 {
     const auto settle = samplesOf(fs, 0.5);
-    std::size_t n = static_cast<std::size_t>(std::max(0.5 * fs, 4.0 * fs / frequency));
-    const double f = m::adjustToIntegerCycles(frequency, fs, n);
+    const auto window = m::integerCycleWindow(frequency, fs, static_cast<std::size_t>(std::max(0.5 * fs, 4.0 * fs / frequency)));
+    const std::size_t n = window.samples;
+    const double f = window.frequency;
+    REQUIRE(std::abs(f / frequency - 1.0) < 1e-3);
     const auto render = [&](const VoiceParameters& params) {
         VoiceRig rig(fs, params);
         rig.hooks = [=](std::int64_t i, VoiceHooks& h) {

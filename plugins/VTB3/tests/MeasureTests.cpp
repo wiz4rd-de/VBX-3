@@ -137,6 +137,18 @@ TEST_CASE("VTB3 measure: spectrum and single-bin DFT", "[measure]")
     CHECK(std::abs(fAdjusted / 71.33 - 1.0) < 1e-3);
     CHECK(fAdjusted * 240000.0 / fs == Approx(357.0));
     CHECK(singleBinAmplitude(sine(fAdjusted, 0.01, 240000), fs, fAdjusted, 0, 240000) == Approx(0.01).epsilon(1e-6));
+
+    // The B.2 window: a whole number of cycles in about 0.5 s, the frequency moved by far less than 0.1 %.
+    for (const double tone : { 1.0, 20.0, 51.785, 71.51, 155.07, 2000.0, 3313.3 })
+    {
+        CAPTURE(tone);
+        const auto w = integerCycleWindow(tone, fs, 24000);
+        CHECK(w.samples >= 24000 - 1);
+        CHECK(std::abs(w.frequency / tone - 1.0) < 1e-4);
+        CHECK(w.frequency * static_cast<double>(w.samples) / fs == Approx(w.cycles).epsilon(1e-12));
+        CHECK(singleBinAmplitude(sine(w.frequency, 0.01, w.samples), fs, w.frequency, 0, w.samples)
+              == Approx(0.01).epsilon(1e-6));
+    }
 }
 
 TEST_CASE("VTB3 measure: edges of logic signals", "[measure]")
