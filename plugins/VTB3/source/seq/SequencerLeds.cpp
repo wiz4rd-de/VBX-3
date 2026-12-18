@@ -273,6 +273,7 @@ void Sequencer::fillState(SequencerState& state) const noexcept
         state.measureEntryValue = static_cast<std::int16_t>(fn.hundreds * 100 + fn.low);
 
     state.heldControls = held;
+    state.heldMidiNotes = midiHeld;
 }
 
 } // namespace vtb3

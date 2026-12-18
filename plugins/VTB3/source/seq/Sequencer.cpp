@@ -42,6 +42,8 @@ void Sequencer::prepare(double sampleRate, bool firstPrepare) noexcept
     blockStart = 0;
     discardEdges();
     out = ControlFrame {}; // the Voice restarts from the DC operating point (A.13)
+    emittedGate = false;
+    gateFellAt = INT64_MIN / 2; // time zero restarts: no earlier CPU Gate off (R-MIDI-1)
     flashReference = 0;
     havePrevEnd = false;
     // prevBlockPlaying survives re-prepares (R-CLK-2).
@@ -56,6 +58,7 @@ void Sequencer::resetForLoad() noexcept
     // here CPU Gate goes off on this sample (R-STATE-2, F-9, E-22, R-SEQ-14 a).
     held = 0;
     gateOffNow();
+    forgetMidiNotes(); // R-STATE-2, E-22: held MIDI notes released, CPU Gate off above
     soundOn = false;
     soundOwner = Owner::none;
     soundControl = -1;
@@ -281,8 +284,10 @@ Sequencer::PlayRef Sequencer::initialPlayRef() noexcept
 
 void Sequencer::startRun(bool driveFromHost) noexcept
 {
-    // R-RUN-3: any Panel sound (and any MIDI note) ends with CPU Gate off on this sample.
+    // R-RUN-3: any Panel sound (and any MIDI note) ends with CPU Gate off on this sample; becoming
+    // Running releases all held MIDI notes (R-MIDI-4).
     gateOffNow();
+    forgetMidiNotes();
     soundOn = false;
     soundOwner = Owner::none;
     soundControl = -1;
@@ -397,6 +402,11 @@ ControlFrame Sequencer::processSample(SequencerSampleProbes* probes) noexcept
         onTick(tickTime);
 
     applyEdges();
+
+    // The sample on which CPU Gate last went off, for the 2.0 ms rule of R-MIDI-1.
+    if (emittedGate && !out.cpuGate)
+        gateFellAt = now;
+    emittedGate = out.cpuGate;
 
     const ControlFrame frame = out;
     out.latchEvent = false;
@@ -514,10 +524,12 @@ void Sequencer::gateOffNow() noexcept
 
 void Sequencer::startSound(Owner owner, int startingControl, int code, bool accent) noexcept
 {
-    // R-SEQ-12 retrigger and R-SEQ-14 b: the new sound takes over CPU Gate.
+    // R-SEQ-12 retrigger and R-SEQ-14 b: the new sound takes over CPU Gate. R-MIDI-5: a Panel sound
+    // start releases all held MIDI notes (a tap Note only starts while Running, when none are held).
     if (out.cpuGate)
         out.cpuGate = false;
     discardEdges();
+    forgetMidiNotes();
     clickActive = false;
     clickOffScheduled = false;
 
@@ -935,12 +947,133 @@ void Sequencer::sustainKeyReleased(int patternKeyNumber) noexcept
         scheduleSoundOff(Owner::tap);
 }
 
-// ==== MIDI (7.11): handled by the MIDI slice ===========================================================
+// ==== MIDI (7.11) =======================================================================================
+//
+// MIDI acts only while Stopped and only on the logic outputs (DAC code, Accent bit, Slide Line, CPU
+// Gate), on the sample of the event and without Service Tick delay. Channels are ignored throughout.
 
 void Sequencer::handleMidi(const std::uint8_t* data, int size) noexcept
 {
-    (void) data;
-    (void) size;
+    if (data == nullptr || size < 1)
+        return;
+
+    const int status = data[0] & 0xf0;
+    if (size < 3 || (data[0] & 0x80) == 0)
+        return; // every message VTB3 reacts to has 3 bytes; other messages are ignored (E-25)
+
+    const int data1 = data[1] & 0x7f;
+    const int data2 = data[2] & 0x7f;
+    switch (status)
+    {
+        case 0x90:
+            if (data2 == 0)
+                midiNoteOff(data1); // R-MIDI-1: velocity 0 is a note-off
+            else
+                midiNoteOn(data1, data2);
+            break;
+        case 0x80: midiNoteOff(data1); break;
+        case 0xb0:
+            if (data1 == 120 || data1 == 123) // All Sound Off, All Notes Off (R-MIDI-6)
+                midiAllNotesOff();
+            break;
+        default: break; // E-25
+    }
+}
+
+void Sequencer::latchMidiNote(int noteIndex, bool slideLine) noexcept
+{
+    const auto i = static_cast<std::size_t>(noteIndex);
+    out.dacCode = static_cast<std::uint8_t>(noteIndex); // DAC code n - 13 (R-MIDI-1)
+    out.accent = midiVelocity[i] >= 100;
+    out.slideLine = slideLine;
+    out.latchEvent = true;
+    midiSounding = noteIndex;
+}
+
+void Sequencer::midiNoteOn(int note, int velocity) noexcept
+{
+    if (note < lowestMidiNote || note > highestMidiNote)
+        return; // E-25
+    if (running || soundOn)
+        return; // R-MIDI-4; R-MIDI-5: ignored while a Panel sound is on (until its CPU Gate off took effect)
+
+    const int noteIndex = note - lowestMidiNote;
+    const std::uint64_t noteBit = std::uint64_t { 1 } << noteIndex;
+    if ((midiHeld & noteBit) != 0)
+        return; // already held: ignored (R-MIDI-1)
+
+    const bool slideStart = midiHeld != 0;
+    midiHeld |= noteBit;
+    midiPressOrder[static_cast<std::size_t>(noteIndex)] = ++midiPressCounter;
+    midiVelocity[static_cast<std::size_t>(noteIndex)] = static_cast<std::uint8_t>(velocity);
+
+    if (slideStart)
+    {
+        // R-MIDI-2: no gate edge (a CPU Gate on still pending from the first note stays), Slide Line on.
+        latchMidiNote(noteIndex, true);
+        return;
+    }
+
+    // R-SEQ-14 b: the MIDI note start takes over CPU Gate. CPU Gate is off here (no MIDI note held, no
+    // Panel sound on, Stopped); should it be on, it goes off on this sample like a retrigger.
+    out.cpuGate = false;
+    discardEdges();
+    const std::int64_t fell = emittedGate ? now : gateFellAt;
+
+    latchMidiNote(noteIndex, false);
+
+    // R-MIDI-1: CPU Gate on at once, but not less than 2.0 ms after the last CPU Gate off (A-41).
+    const std::int64_t gateOnAt = std::max(now, firstSampleAtOrAfter(static_cast<double>(fell) + 0.002 * fs));
+    if (gateOnAt <= now)
+        out.cpuGate = true;
+    else
+        schedule(gateOnAt, EdgeKind::gateOn, Owner::midi);
+}
+
+void Sequencer::midiNoteOff(int note) noexcept
+{
+    if (note < lowestMidiNote || note > highestMidiNote)
+        return; // E-25
+
+    const int noteIndex = note - lowestMidiNote;
+    const std::uint64_t noteBit = std::uint64_t { 1 } << noteIndex;
+    if ((midiHeld & noteBit) == 0)
+        return;
+    midiHeld &= ~noteBit;
+
+    if (noteIndex != midiSounding)
+        return; // R-MIDI-3: a held note that is not sounding is only removed
+
+    if (midiHeld == 0)
+    {
+        // R-MIDI-3: the last held note: CPU Gate off on this sample (a pending CPU Gate on is
+        // discarded, R-SEQ-14 a); the Slide Line stays as it is (R-SEQ-8).
+        gateOffNow();
+        midiSounding = -1;
+        return;
+    }
+
+    // R-MIDI-3: the most recently pressed held note becomes the target as a slide start.
+    int target = -1;
+    std::uint32_t latest = 0;
+    for (int i = 0; i < numMidiNotes; ++i)
+    {
+        const auto order = midiPressOrder[static_cast<std::size_t>(i)];
+        if ((midiHeld & (std::uint64_t { 1 } << i)) != 0 && (target < 0 || order > latest))
+        {
+            target = i;
+            latest = order;
+        }
+    }
+    latchMidiNote(target, true);
+}
+
+void Sequencer::midiAllNotesOff() noexcept
+{
+    if (midiHeld == 0)
+        return;
+    gateOffNow(); // a MIDI note was sounding: CPU Gate off on this sample (R-MIDI-6, R-SEQ-14 a)
+    forgetMidiNotes();
 }
 
 } // namespace vtb3

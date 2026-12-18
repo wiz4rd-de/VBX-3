@@ -219,6 +219,22 @@ private:
     void armTapWriting() noexcept;
     bool tapNoteSounding() const noexcept { return soundOn && soundOwner == Owner::tap; }
 
+    // ---- MIDI (7.11, Sequencer.cpp) ----------------------------------------------------------------
+
+    void midiNoteOn(int note, int velocity) noexcept;
+    void midiNoteOff(int note) noexcept;
+    /** R-MIDI-6: all held MIDI notes released, CPU Gate off on this sample if one was sounding. */
+    void midiAllNotesOff() noexcept;
+    /** Forgets the held MIDI notes without any edge; the caller handles CPU Gate (R-RUN-3, R-MIDI-5,
+        R-STATE-2, E-22). */
+    void forgetMidiNotes() noexcept
+    {
+        midiHeld = 0;
+        midiSounding = -1;
+    }
+    /** Latches the DAC code and Accent bit of held MIDI note `index` (n - 13) on this sample. */
+    void latchMidiNote(int index, bool slideLine) noexcept;
+
     // ---- Panel rules (SequencerPanel.cpp) ----------------------------------------------------------
 
     void onPress(Control control) noexcept;
@@ -379,6 +395,18 @@ private:
     bool dcArmed = false;
     bool measureReloadPending = false;
     bool pendingDs = false;
+
+    // MIDI (7.11)
+    static constexpr int lowestMidiNote = 13;
+    static constexpr int highestMidiNote = 76;
+    static constexpr int numMidiNotes = highestMidiNote - lowestMidiNote + 1;
+    std::uint64_t midiHeld = 0;                     ///< bit (n - 13) per held MIDI note
+    std::array<std::uint32_t, numMidiNotes> midiPressOrder {};
+    std::array<std::uint8_t, numMidiNotes> midiVelocity {};
+    std::uint32_t midiPressCounter = 0;
+    int midiSounding = -1;                          ///< index (n - 13) of the note whose code is Latched
+    bool emittedGate = false;                       ///< CPU Gate of the last processed sample
+    std::int64_t gateFellAt = INT64_MIN / 2;        ///< first sample of the last CPU Gate off (R-MIDI-1)
 
     // LEDs
     std::int64_t flashReference = 0; ///< sample the sequencer last became Stopped (R-LED-4)
