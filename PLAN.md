@@ -17,7 +17,7 @@ Order of KICKOFF step 1. "Owner" names the work stream that does it (see 3).
 | 6 | Clock and pattern playback, Pattern Play, LEDs | 7.1, R-CLK-1, R-CLK-4, 7.3, 7.6, 7.10, E-1 to E-7, E-22, E-24, E-29 | AC-R-MODE-*, SEL-*, RUN-1/2, CLK-1.*, CLK-4.1, SEQ-*, PP-*, LED-* (Pattern modes), AC-E-2.1, 3.1, 7.1, 8.1, 22.1, 24.1, 29.1 | Seq | done |
 | 7 | Pattern Write and tap write, gestures | 7.0, 7.4, 7.5, E-8 to E-11, E-18, E-19 | AC-R-GEN-2.1, KEY-*, PW-*, TAPW-*, AC-E-18.1, 19.1 | Seq | done |
 | 8 | Track Write and Track Play | 7.7 to 7.9, E-12 to E-16 | AC-R-TR-*, TW-*, TP-*, LED-* (Track modes), AC-E-14.1, 15.1 | Seq | done |
-| 9 | MIDI and host sync, outputs | 7.11, R-CLK-2, R-CLK-3, R-RUN-3 (MIDI part), R-OUT-1, R-OUT-2 (bus values), R-OUT-4, E-20, E-21, E-25 | AC-R-MIDI-*, AC-R-CLK-2.*, 3.*, AC-R-RUN-3.1, AC-R-OUT-1.1, 2.1, 4.1, AC-E-20.1, 21.1, AC-F-10.1 | Seq (R-CLK-2/3), MIDI/IO | R-CLK-2/3 part (Seq) done; MIDI/IO part planned |
+| 9 | MIDI and host sync, outputs | 7.11, R-CLK-2, R-CLK-3, R-RUN-3 (MIDI part), R-OUT-1, R-OUT-2 (bus values), R-OUT-4, E-20, E-21, E-25 | AC-R-MIDI-*, AC-R-CLK-2.*, 3.*, AC-R-RUN-3.1, AC-R-OUT-1.1, 2.1, 4.1, AC-E-20.1, 21.1, AC-F-10.1 | Seq (R-CLK-2/3), MIDI/IO | done |
 | 10 | State load effects and Memory Reset | R-STATE-2 (Stop, cancel-release, CPU Gate off), F-9, F-11, E-23 | AC-R-STATE-2.1 (rest), AC-F-9.1, 9.2, AC-F-11.1 | Core + Seq | done |
 | 11 | Panel editor | 5, 11, R-KEY-2 (editor side), N-7, F-1 to F-8 flows | AC-R-GEN-1.1, AC-N-7.1, 7.2, 7.3, AC-F-1.1 to 8.1 | Panel | planned |
 | 12 | Hardening | N-1 to N-5, N-10, N-12; demo.wav; README; REPORT | AC-N-2.1, 3.1, 5.1 (re-verify), sanitizer run, Standalone check | Hardening | planned |
@@ -222,7 +222,7 @@ passing test exists that covers the whole criterion.
 | AC-R-RUN-1.1 | SeqModeRunTests.cpp | `AC-R-RUN-1.1 Given Fresh, when RUN/STOP is pressed, then the RUN LED is lit and the first ...` | Seq | done |
 | AC-R-RUN-1.2 | SeqModeRunTests.cpp | `AC-R-RUN-1.2 Given Pattern Write in Pitch Submode, when RUN/STOP is pressed, then the ...` | Seq | done |
 | AC-R-RUN-2.1 | SeqModeRunTests.cpp | `AC-R-RUN-2.1 Given Fresh and Running 30 ms into Step 1, when RUN/STOP is pressed at sample ...` | Seq | done |
-| AC-R-RUN-3.1 | MidiTests.cpp | `AC-R-RUN-3.1 Given Stopped with MIDI note 36 held and sounding, when RUN/STOP is pressed, ...` | MIDI/IO | planned (slice 9) |
+| AC-R-RUN-3.1 | MidiTests.cpp | `AC-R-RUN-3.1 Given Stopped with MIDI note 36 held and sounding, when RUN/STOP is pressed, ...` | MIDI/IO | done |
 | AC-R-CLK-1.1 | SeqClockTests.cpp | `AC-R-CLK-1.1 Given Fresh at tempo 40, 120 and 300, when Running, then the first Tick is 10 ...` | Seq | done |
 | AC-R-CLK-1.2 | SeqClockTests.cpp | `AC-R-CLK-1.2 Given Running at tempo 120, when tempo is set to 240 at a block boundary 500 ...` | Seq | done |
 | AC-R-CLK-1.3 | SeqClockTests.cpp | `AC-R-CLK-1.3 Given 44.1 kHz and tempo 120 (Tick 918.75 samples), when Running, then Tick ...` | Seq | done |
@@ -328,17 +328,17 @@ passing test exists that covers the whole criterion.
 | AC-R-LED-8.1 | SeqLedTests.cpp | `AC-R-LED-8.1 Given demo Track 1 in Track Play Running, then LED 1 flashes and K100 is ...` | Seq | done |
 | AC-R-LED-9.1 | SeqLedTests.cpp | `AC-R-LED-9.1 Given Pattern Write, Stopped, when FUNCTION is held and K9 pressed, then the ...` | Seq | done |
 | AC-R-LED-10.1 | SeqLedTests.cpp | `AC-R-LED-10.1 Given Track Write Running with candidate A-2 Shift 7, when PITCH MODE is held, ...` | Seq | done |
-| AC-R-MIDI-1.1 | MidiTests.cpp | `AC-R-MIDI-1.1 Given Fresh and Stopped, when note-on 45 velocity 80 arrives at sample 1000 ...` | MIDI/IO | planned (slice 9) |
-| AC-R-MIDI-1.2 | MidiTests.cpp | `AC-R-MIDI-1.2 Given Stopped and MIDI note 36 held for 100 ms, when note-off 36 and note-on ...` | MIDI/IO | planned (slice 9) |
-| AC-R-MIDI-2.1 | MidiTests.cpp | `AC-R-MIDI-2.1 Given note 36 held, when note-on 48 arrives, then there is no gate edge, the ...` | MIDI/IO | planned (slice 9) |
-| AC-R-MIDI-3.1 | MidiTests.cpp | `AC-R-MIDI-3.1 Given notes 36 then 48 held, when note-off 48 arrives, then CV glides back ...` | MIDI/IO | planned (slice 9) |
-| AC-R-MIDI-4.1 | MidiTests.cpp | `AC-R-MIDI-4.1 Given Running, when note-on 60 arrives, then CV, gate and Memory are ...` | MIDI/IO | planned (slice 9) |
-| AC-R-MIDI-5.1 | MidiTests.cpp | `AC-R-MIDI-5.1 Given Pitch Submode and MIDI note 36 held, when the A Note Key is pressed, ...` | MIDI/IO | planned (slice 9) |
-| AC-R-MIDI-6.1 | MidiTests.cpp | `AC-R-MIDI-6.1 Given two held MIDI notes, when CC 123 arrives, then the gate goes off on that ...` | MIDI/IO | planned (slice 9) |
-| AC-R-OUT-1.1 | MidiTests.cpp | `AC-R-OUT-1.1 Given a stereo main bus, then both channels are identical sample for sample; ...` | MIDI/IO | planned (slice 9) |
-| AC-R-OUT-2.1 | MidiTests.cpp | `AC-R-OUT-2.1 Given the CV/Gate bus enabled and C held in Pitch Submode, then channel 1 is ...` | MIDI/IO | planned (slice 9) |
+| AC-R-MIDI-1.1 | MidiTests.cpp | `AC-R-MIDI-1.1 Given Fresh and Stopped, when note-on 45 velocity 80 arrives at sample 1000 ...` | MIDI/IO | done |
+| AC-R-MIDI-1.2 | MidiTests.cpp | `AC-R-MIDI-1.2 Given Stopped and MIDI note 36 held for 100 ms, when note-off 36 and note-on ...` | MIDI/IO | done |
+| AC-R-MIDI-2.1 | MidiTests.cpp | `AC-R-MIDI-2.1 Given note 36 held, when note-on 48 arrives, then there is no gate edge, the ...` | MIDI/IO | done |
+| AC-R-MIDI-3.1 | MidiTests.cpp | `AC-R-MIDI-3.1 Given notes 36 then 48 held, when note-off 48 arrives, then CV glides back ...` | MIDI/IO | done |
+| AC-R-MIDI-4.1 | MidiTests.cpp | `AC-R-MIDI-4.1 Given Running, when note-on 60 arrives, then CV, gate and Memory are ...` | MIDI/IO | done |
+| AC-R-MIDI-5.1 | MidiTests.cpp | `AC-R-MIDI-5.1 Given Pitch Submode and MIDI note 36 held, when the A Note Key is pressed, ...` | MIDI/IO | done |
+| AC-R-MIDI-6.1 | MidiTests.cpp | `AC-R-MIDI-6.1 Given two held MIDI notes, when CC 123 arrives, then the gate goes off on that ...` | MIDI/IO | done |
+| AC-R-OUT-1.1 | MidiTests.cpp | `AC-R-OUT-1.1 Given a stereo main bus, then both channels are identical sample for sample; ...` | MIDI/IO | done |
+| AC-R-OUT-2.1 | MidiTests.cpp | `AC-R-OUT-2.1 Given the CV/Gate bus enabled and C held in Pitch Submode, then channel 1 is ...` | MIDI/IO | done |
 | AC-R-OUT-3.1 | VTB3Tests.cpp | `AC-R-OUT-3.1 The reported latency is 0 at 44.1, 48 and 96 kHz.` | Core | done |
-| AC-R-OUT-4.1 | MidiTests.cpp | `AC-R-OUT-4.1 Given sync Host and Running on a playing transport, when 1 s is rendered ...` | MIDI/IO | planned (slice 9) |
+| AC-R-OUT-4.1 | MidiTests.cpp | `AC-R-OUT-4.1 Given sync Host and Running on a playing transport, when 1 s is rendered ...` | MIDI/IO | done |
 | AC-R-PAR-1.1 | VoiceOutputTests.cpp | `AC-R-PAR-1.1 Given a held C Note with Hook H4 applied 100 ms after the trigger, when volume ...` | Voice | done (Voice branch) |
 | AC-R-PAR-1.2 | VTB3Tests.cpp | `AC-R-PAR-1.2 The parameter list has exactly the 12 IDs of 4.5 in that order with those ...` | Core | done |
 | AC-R-PAR-1.3 | VoiceOutputTests.cpp | `AC-R-PAR-1.3 Given a held C Note, when waveform changes from Saw to Square at a block ...` | Voice | done (Voice branch) |
@@ -365,17 +365,17 @@ passing test exists that covers the whole criterion.
 | AC-R-V-17.1 | VoiceOutputTests.cpp | `AC-R-V-17.1 Given an Accented C Note at accent 1, volume 1, cutoff 1, then the MIXOUT ...` | Voice | done (Voice branch; plugin-level re-check after sequencer integration) |
 | AC-R-V-18.1 | VoiceOutputTests.cpp | `AC-R-V-18.1 Given the demo Pattern Running and rendered for 4 s twice, then the outputs ...` | Voice | done (Voice branch; plugin-level re-check after sequencer integration) |
 | AC-R-V-19.1 | VoiceOutputTests.cpp | `AC-R-V-19.1 AC-R-V-1.1 to AC-R-V-16.1 pass at 44.1, 48 and 96 kHz.` | Voice | done (Voice branch) |
-| AC-R-V-20.1 | VoiceOutputTests.cpp | `AC-R-V-20.1 Given a Note sounding, when the plugin is re-prepared at 96 kHz, then the ...` | Voice | done (Voice branch; plugin-level re-check after sequencer integration) |
+| AC-R-V-20.1 | VoiceOutputTests.cpp | `AC-R-V-20.1 Given a Note sounding, when the plugin is re-prepared at 96 kHz, then the ...` | Voice | done (plugin-level variant re-verified with the real sequencer and MIDI) |
 | AC-N-1.1 | VoiceOutputTests.cpp | `AC-N-1.1 Given 192 kHz, the demo Pattern Running 2 s with seeded random block sizes 1 ...` | Voice | done (Voice branch; plugin-level re-check after sequencer integration) |
-| AC-N-2.1 | NonFunctionalTests.cpp | `AC-N-2.1 The two renders of N-2 each finish within 2.0 s. The test is a hidden Catch2 ...` | Core | registered (`perf`, Release); passes with placeholders; re-verify (slice 12) |
-| AC-N-3.1 | NonFunctionalTests.cpp | `AC-N-3.1 During the first render of N-2, no heap allocation happens inside processBlock ...` | Core | passes with placeholders; must stay green (slice 12) |
+| AC-N-2.1 | NonFunctionalTests.cpp | `AC-N-2.1 The two renders of N-2 each finish within 2.0 s. The test is a hidden Catch2 ...` | Core | done (`perf`, Release): demo 0.71 s, MIDI note + Stopped 0.55 s with the real sequencer and Voice |
+| AC-N-3.1 | NonFunctionalTests.cpp | `AC-N-3.1 During the first render of N-2, no heap allocation happens inside processBlock ...` | Core | done with the real sequencer and Voice (also checks the MIDI render); must stay green |
 | AC-N-4.1 | VoiceOutputTests.cpp | `AC-N-4.1 Given Square, cutoff 1, envmod 1, resonance 0 at 44.1 kHz and a Note at CV ...` | Voice | done (Voice branch) |
-| AC-N-5.1 | CTest `pluginval: VTB3 VST3/LV2` | `AC-N-5.1 The template's pluginval tests pass for VTB3.` | Hardening | partial: pluginval passes; ID-named CTest alias planned (slice 12) |
+| AC-N-5.1 | CTest `pluginval: VTB3 VST3/LV2` + `VTB3: AC-N-5.1 ...` (fixture entry, DECISIONS D-M-9) | `VTB3: AC-N-5.1 the template's pluginval tests pass for VTB3` | Hardening | done (VST3 and LV2 pass with MIDI; re-run after the Panel editor merges) |
 | AC-N-7.1 | EditorTests.cpp | `AC-N-7.1 The editor constructs within 500 ms (Release) and paints one frame into an ...` | Panel | planned (slice 11) |
 | AC-N-7.2 | EditorTests.cpp | `AC-N-7.2 The editor's refresh timer interval is between 16.7 ms and 33 ms; after an LED ...` | Panel | planned (slice 11) |
 | AC-N-7.3 | EditorTests.cpp | `AC-N-7.3 Given the editor without a display and its key-state query reporting the key ...` | Panel | planned (slice 11) |
 | AC-N-9.1 | StateTests.cpp | `AC-N-9.1 Given every Pattern and Measure at non-default values, the saved state is at ...` | Core | done |
-| AC-N-10.1 | VoiceOutputTests.cpp | `AC-N-10.1 Given 1 s at block size 1 with random parameter values every block, then 9 s ...` | Voice | done (Voice branch; plugin-level re-check after sequencer integration) |
+| AC-N-10.1 | VoiceOutputTests.cpp | `AC-N-10.1 Given 1 s at block size 1 with random parameter values every block, then 9 s ...` | Voice | done (plugin-level variant re-verified with the real sequencer and MIDI) |
 | AC-N-14.1 | StateTests.cpp | `AC-N-14.1 Given an instance that was never prepared, setStateInformation with an edited ...` | Core | done |
 | AC-E-2.1 | EdgeCaseTests.cpp | `AC-E-2.1 Given Test Memory with I-A-2 all Rest selected and Running, when Pattern Key 1 ...` | Seq | done |
 | AC-E-3.1 | EdgeCaseTests.cpp | `AC-E-3.1 Given C D / N N N N played, then Steps 3 and 4 Latch 2.000 V.` | Seq | done |
@@ -401,5 +401,5 @@ passing test exists that covers the whole criterion.
 | AC-F-8.1 | FlowTests.cpp | `AC-F-8.1 Given Track 1 = A-1, A-2, A-3, A-4, A-5 (Shift 0), D.C. 5, Segno 1, Track ...` | Flows | planned (slice 11, after slices 6 to 8) |
 | AC-F-9.1 | FlowTests.cpp | `AC-F-9.1 Given edited Memory, when Reset Memory is confirmed through the controller, ...` | Seq | done |
 | AC-F-9.2 | FlowTests.cpp | `AC-F-9.2 Given Pattern Write, Pitch Submode with pitch pointer 5, when Reset Memory is ...` | Seq | done |
-| AC-F-10.1 | MidiTests.cpp | `AC-F-10.1 Given Stopped, when note-on 36 at sample 0, note-on 43 at 4800, note-off 36 at ...` | MIDI/IO | planned (slice 9) |
+| AC-F-10.1 | MidiTests.cpp | `AC-F-10.1 Given Stopped, when note-on 36 at sample 0, note-on 43 at 4800, note-off 36 at ...` | MIDI/IO | done |
 | AC-F-11.1 | StateTests.cpp | `AC-F-11.1 Covered by AC-R-STATE-1.1 and AC-R-STATE-2.1 run through the plugin's ...` | Core + Seq | done |

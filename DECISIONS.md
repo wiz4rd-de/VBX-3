@@ -261,3 +261,71 @@ the Pattern about to play with Step 0.
 **Why:** B.2 names the SAW-based value for the output's fundamental; a zero-crossing estimate on the
 high-passed, filtered main output is biased by about 3 cents and is not the procedure the spec defines.
 **Spec:** AC-R-PP-5.1, B.2.
+
+## D-M-1 Gate off that starts the 2.0 ms wait of R-MIDI-1
+**What:** The CPU Gate off that delays a MIDI gate on is the last sample on which the CPU Gate output went
+from on to off, whatever caused it (MIDI note-off, Panel sound end, Stop, state load, a gate off earlier on the
+same sample). The gate on takes effect on the first sample at or after that off + 2.0 ms; at exactly 2.0 ms
+it is immediate. A CPU Gate that was turned on and off again within one sample (never output) is no gate off.
+After a prepare or re-prepare there is no earlier gate off (time zero restarts, E-22).
+**Why:** R-MIDI-1 speaks of the CPU Gate edge the Voice sees; its purpose is a separate Trigger per Note, so
+only an off that was output matters.
+**Spec:** R-MIDI-1, A-41, E-22.
+
+## D-M-2 Legato and note-off during the 2.0 ms wait
+**What:** A slide start (R-MIDI-2, R-MIDI-3) while the delayed MIDI gate on is pending Latches at once and keeps
+the pending gate on. A note-off of the last held note (or CC 120/123) during the wait discards the pending gate
+on (R-SEQ-14 a), so that Note gets no gate at all.
+**Why:** The slide start does not take over CPU Gate (no gate edge); R-SEQ-14 a lists R-MIDI-3 and R-MIDI-6.
+**Spec:** R-MIDI-1..3, R-MIDI-6, R-SEQ-14.
+
+## D-M-3 MIDI while Running, and Panel-sound ownership
+**What:** Note-ons are ignored from the run-start sample on (including the 10 ms before the first Tick). Note-offs
+and CC 120/123 while Running find no held note and do nothing. Note-ons are also ignored while a tap Note counts
+as on (only possible while Running). Every Panel sound or tap Note start releases held MIDI notes. A change of
+`mode`, `trackgroup` or `sync` while Stopped leaves held MIDI notes sounding (R-MODE-2 ends Panel sounds only);
+a host transport start releases them (R-RUN-3).
+**Why:** Simplest reading of R-MIDI-4, R-MIDI-5 and R-SEQ-14 ("a Panel sound or tap Note counts as on").
+**Spec:** R-MIDI-4, R-MIDI-5, R-RUN-3, R-MODE-2, R-SEQ-14.
+
+## D-M-4 Defensive MIDI note start with CPU Gate on
+**What:** If a first MIDI note-on (no other MIDI note held) finds CPU Gate on, the gate goes off on that sample
+and comes on again per D-M-1 (2.0 ms later), like a retrigger. With the rules as implemented this does not occur
+(Stopped, no Panel sound on, no MIDI note held means CPU Gate is off).
+**Spec:** R-MIDI-1, R-SEQ-14 b.
+
+## D-M-5 MIDI message parsing
+**What:** Only complete 3-byte channel messages are read: note-on (0x9n, velocity 0 = note-off), note-off
+(0x8n, release velocity ignored), control change 120 and 123 with any value. Everything else, including
+SysEx, real-time and system common messages, is ignored (E-25). MIDI events whose timestamp lies outside the
+block take effect on its first (negative) or last (beyond the end) sample, in buffer order.
+**Spec:** 7.11, E-25, R-GEN-2.
+
+## D-M-6 Sample-accurate note start test for VTB3
+**What:** The template test "note start at its MIDI timestamp" (D-18) asserts that the Latch and the CPU Gate rise
+on the timestamp's sample (44.1/48/96 kHz; blocks of 512, 1 and the odd sizes; timestamps 0 to 1000), that the
+GATE channel of the CV/Gate bus is exactly 0 before it, and that the main output is within 1e-6 of 0 before it
+and above 1e-3 within 20 ms after it. It does not require the first non-zero output sample to equal the
+timestamp: in the circuit model the A.9 network delays GATE above 1 uV (the bus threshold of D-V-3) by about
+1.9 ms after the CPU Gate edge.
+**Spec:** ADDING_A_PLUGIN section 4, R-MIDI-1, A.9.
+
+## D-M-7 Fundamental window of AC-R-MIDI-1.1
+**What:** The note of AC-R-MIDI-1.1 lasts 19000 samples (396 ms), shorter than the 1.2 s of the B.2 procedure. As
+in D-I-1, the B.2 method (SAW Probe through 8.225 V) is applied from 0.2 s after the Note start to the note-off.
+**Spec:** AC-R-MIDI-1.1, B.2.
+
+## D-M-8 Extra checks in the MIDI/IO tests
+**What:** AC-R-OUT-4.1 also requires the second (unbypassed) second to equal the reference render sample for
+sample; AC-N-3.1 also counts allocations during the second render of N-2 (MIDI note, then Stopped); the
+plugin-level AC-R-V-20.1 variant requires the MIDI note to sound before the re-prepare.
+**Why:** They show that bypass processes everything as processBlock does, that MIDI handling does not allocate,
+and that the re-prepare variant tests a sounding Note.
+**Spec:** R-OUT-4, N-3, R-V-20.
+
+## D-M-9 ID-named CTest entry for AC-N-5.1
+**What:** `plugins/VTB3/CMakeLists.txt` makes `pluginval: VTB3 VST3` and `pluginval: VTB3 LV2` the setup of a CTest
+fixture and adds `VTB3: AC-N-5.1 the template's pluginval tests pass for VTB3` (label `pluginval`) that requires
+it. Running the entry runs pluginval once per format; if either fails, the entry is reported "Not Run" and
+counted as failed. `cmake/AddTemplatePlugin.cmake` and `cmake/Testing.cmake` are unchanged.
+**Spec:** N-5, AC-N-5.1; KICKOFF repository rules.
