@@ -213,48 +213,48 @@ passing test exists that covers the whole criterion.
 | AC-R-KEY-2.1 | SeqGestureTests.cpp | `AC-R-KEY-2.1 Given Pattern Write, Stopped, when FUNCTION is held, K9 pressed 5 times, ...` | Seq | planned (slice 7) |
 | AC-R-KEY-2.2 | SeqGestureTests.cpp | `AC-R-KEY-2.2 Given Pattern Write, Stopped, when FUNCTION is held, K0 pressed and then PITCH ...` | Seq | planned (slice 7) |
 | AC-R-KEY-3.1 | SeqGestureTests.cpp | `AC-R-KEY-3.1 Given Pattern Play, Stopped, when Pattern Keys 2 and 4 are held and 3 is ...` | Seq | planned (slice 7) |
-| AC-R-MODE-1.1 | SeqModeRunTests.cpp | `AC-R-MODE-1.1 Given Fresh and Running, when mode is set to Track Play and then to Pattern ...` | Seq | planned (slice 6) |
-| AC-R-MODE-2.1 | SeqModeRunTests.cpp | `AC-R-MODE-2.1 Given Pattern Write in Pitch Submode with pointer 3 and the A Note Key held ...` | Seq | planned (slice 6) |
-| AC-R-MODE-3.1 | SeqModeRunTests.cpp | `AC-R-MODE-3.1 Given Fresh and Running in Group I, when trackgroup is set to 7, then Pattern ...` | Seq | planned (slice 6) |
-| AC-R-SEL-1.1 | SeqModeRunTests.cpp | `AC-R-SEL-1.1 Given Stopped in Pattern Play, when trackgroup is 1, 2, 3, 4, 5, 6, 7 in turn, ...` | Seq | planned (slice 6) |
-| AC-R-SEL-2.1 | SeqModeRunTests.cpp | `AC-R-SEL-2.1 Given Fresh, when K200 is pressed, then Section B is selected, the K200 LED is ...` | Seq | planned (slice 6) |
-| AC-R-SEL-3.1 | SeqModeRunTests.cpp | `AC-R-SEL-3.1 Given Fresh with Chain 1 to 2 selected and Shift 5, when Pattern Key 3 is ...` | Seq | planned (slice 6) |
-| AC-R-RUN-1.1 | SeqModeRunTests.cpp | `AC-R-RUN-1.1 Given Fresh, when RUN/STOP is pressed, then the RUN LED is lit and the first ...` | Seq | planned (slice 6) |
-| AC-R-RUN-1.2 | SeqModeRunTests.cpp | `AC-R-RUN-1.2 Given Pattern Write in Pitch Submode, when RUN/STOP is pressed, then the ...` | Seq | planned (slice 6) |
-| AC-R-RUN-2.1 | SeqModeRunTests.cpp | `AC-R-RUN-2.1 Given Fresh and Running 30 ms into Step 1, when RUN/STOP is pressed at sample ...` | Seq | planned (slice 6) |
+| AC-R-MODE-1.1 | SeqModeRunTests.cpp | `AC-R-MODE-1.1 Given Fresh and Running, when mode is set to Track Play and then to Pattern ...` | Seq | done |
+| AC-R-MODE-2.1 | SeqModeRunTests.cpp | `AC-R-MODE-2.1 Given Pattern Write in Pitch Submode with pointer 3 and the A Note Key held ...` | Seq | done |
+| AC-R-MODE-3.1 | SeqModeRunTests.cpp | `AC-R-MODE-3.1 Given Fresh and Running in Group I, when trackgroup is set to 7, then Pattern ...` | Seq | done |
+| AC-R-SEL-1.1 | SeqModeRunTests.cpp | `AC-R-SEL-1.1 Given Stopped in Pattern Play, when trackgroup is 1, 2, 3, 4, 5, 6, 7 in turn, ...` | Seq | done |
+| AC-R-SEL-2.1 | SeqModeRunTests.cpp | `AC-R-SEL-2.1 Given Fresh, when K200 is pressed, then Section B is selected, the K200 LED is ...` | Seq | done |
+| AC-R-SEL-3.1 | SeqModeRunTests.cpp | `AC-R-SEL-3.1 Given Fresh with Chain 1 to 2 selected and Shift 5, when Pattern Key 3 is ...` | Seq | done |
+| AC-R-RUN-1.1 | SeqModeRunTests.cpp | `AC-R-RUN-1.1 Given Fresh, when RUN/STOP is pressed, then the RUN LED is lit and the first ...` | Seq | done |
+| AC-R-RUN-1.2 | SeqModeRunTests.cpp | `AC-R-RUN-1.2 Given Pattern Write in Pitch Submode, when RUN/STOP is pressed, then the ...` | Seq | done |
+| AC-R-RUN-2.1 | SeqModeRunTests.cpp | `AC-R-RUN-2.1 Given Fresh and Running 30 ms into Step 1, when RUN/STOP is pressed at sample ...` | Seq | done |
 | AC-R-RUN-3.1 | MidiTests.cpp | `AC-R-RUN-3.1 Given Stopped with MIDI note 36 held and sounding, when RUN/STOP is pressed, ...` | MIDI/IO | planned (slice 9) |
-| AC-R-CLK-1.1 | SeqClockTests.cpp | `AC-R-CLK-1.1 Given Fresh at tempo 40, 120 and 300, when Running, then the first Tick is 10 ...` | Seq | planned (slice 6 (internal), 9 (host)) |
-| AC-R-CLK-1.2 | SeqClockTests.cpp | `AC-R-CLK-1.2 Given Running at tempo 120, when tempo is set to 240 at a block boundary 500 ...` | Seq | planned (slice 6 (internal), 9 (host)) |
-| AC-R-CLK-1.3 | SeqClockTests.cpp | `AC-R-CLK-1.3 Given 44.1 kHz and tempo 120 (Tick 918.75 samples), when Running, then Tick ...` | Seq | planned (slice 6 (internal), 9 (host)) |
-| AC-R-CLK-2.1 | SeqClockTests.cpp | `AC-R-CLK-2.1 Given Fresh with sync Host and a host play-head at 100 BPM, transport starting ...` | Seq | planned (slice 6 (internal), 9 (host)) |
-| AC-R-CLK-2.2 | SeqClockTests.cpp | `AC-R-CLK-2.2 Given as before but starting at position 0.01 quarter note, then the first ...` | Seq | planned (slice 6 (internal), 9 (host)) |
-| AC-R-CLK-2.3 | SeqClockTests.cpp | `AC-R-CLK-2.3 Given sync Host at 100 BPM, block size 64, Running from position 0, when the ...` | Seq | planned (slice 6 (internal), 9 (host)) |
-| AC-R-CLK-2.4 | SeqClockTests.cpp | `AC-R-CLK-2.4 Given sync Host, transport playing and Running, when a state is loaded, then ...` | Seq | planned (slice 6 (internal), 9 (host)) |
-| AC-R-CLK-2.5 | SeqClockTests.cpp | `AC-R-CLK-2.5 Given sync Host at 120 BPM with a host loop from 4.0 back to 0.0 quarter notes ...` | Seq | planned (slice 6 (internal), 9 (host)) |
-| AC-R-CLK-2.6 | SeqClockTests.cpp | `AC-R-CLK-2.6 Given sync Host, transport playing from position 0 at 120 BPM rising linearly ...` | Seq | planned (slice 6 (internal), 9 (host)) |
-| AC-R-CLK-3.1 | SeqClockTests.cpp | `AC-R-CLK-3.1 Given sync Host and (a) no play-head, (b) a play-head that reports only time ...` | Seq | planned (slice 6 (internal), 9 (host)) |
-| AC-R-CLK-3.2 | SeqClockTests.cpp | `AC-R-CLK-3.2 Given sync Host and Running on a playing transport with a position, when a ...` | Seq | planned (slice 6 (internal), 9 (host)) |
-| AC-R-CLK-4.1 | SeqClockTests.cpp | `AC-R-CLK-4.1 Given Running with sync Internal, when sync is set to Host at a block ...` | Seq | planned (slice 6 (internal), 9 (host)) |
-| AC-R-SEQ-1.1 | SeqPlaybackTests.cpp | `AC-R-SEQ-1.1 Given a 16-Step Sixteenth Pattern and a 12-Step Triplet Pattern at tempo 120, ...` | Seq | planned (slice 6) |
-| AC-R-SEQ-1.2 | SeqPlaybackTests.cpp | `AC-R-SEQ-1.2 Given sync Host with the transport starting at 2.5 quarter notes, then Step ...` | Seq | planned (slice 6) |
-| AC-R-SEQ-2.1 | SeqPlaybackTests.cpp | `AC-R-SEQ-2.1 Given C D E F / N N R N played, then the CV targets are 2.000, 2.167, ...` | Seq | planned (slice 6) |
-| AC-R-SEQ-3.1 | SeqPlaybackTests.cpp | `AC-R-SEQ-3.1 Given single-Note Patterns C, A, C', C-, C'+ played, then the Latched CV is ...` | Seq | planned (slice 6) |
-| AC-R-SEQ-4.1 | SeqPlaybackTests.cpp | `AC-R-SEQ-4.1 Given C D / N N played, then each Note has its own CPU Gate rising edge in the ...` | Seq | planned (slice 6) |
-| AC-R-SEQ-5.1 | SeqPlaybackTests.cpp | `AC-R-SEQ-5.1 Given C / N T T played, then there is one CPU Gate pulse, rising in the ...` | Seq | planned (slice 6) |
-| AC-R-SEQ-5.2 | SeqPlaybackTests.cpp | `AC-R-SEQ-5.2 Given C / N R T played, then the gate is off through Steps 2 to 16.` | Seq | planned (slice 6) |
-| AC-R-SEQ-6.1 | SeqPlaybackTests.cpp | `AC-R-SEQ-6.1 Given C / N played in Sixteenth mode, then CPU Gate falls in the off-window of ...` | Seq | planned (slice 6) |
-| AC-R-SEQ-7.1 | SeqPlaybackTests.cpp | `AC-R-SEQ-7.1 Given Cs G / N N played, then CPU Gate stays on from Step 1 to the off-window ...` | Seq | planned (slice 6) |
-| AC-R-SEQ-7.2 | SeqPlaybackTests.cpp | `AC-R-SEQ-7.2 Given Cs / N played, then CPU Gate falls in the off-window of Tick 3 of Step 1 ...` | Seq | planned (slice 6) |
-| AC-R-SEQ-7.3 | SeqPlaybackTests.cpp | `AC-R-SEQ-7.3 Given a 1-Step Pattern Cs / N played for 3 s, then CPU Gate rises once and ...` | Seq | planned (slice 6) |
-| AC-R-SEQ-7.4 | SeqPlaybackTests.cpp | `AC-R-SEQ-7.4 Given I-A-2 = 16 Notes on slots all {C} with the Slide flag on slot 16, and ...` | Seq | planned (slice 6) |
-| AC-R-SEQ-8.1 | SeqPlaybackTests.cpp | `AC-R-SEQ-8.1 Given Cs Gs E / N N N played, then the Slide Line is on from Step 2's Latch ...` | Seq | planned (slice 6) |
-| AC-R-SEQ-9.1 | SeqPlaybackTests.cpp | `AC-R-SEQ-9.1 Given Ca D / N R R N played, then the Accent bit is on from Step 1's Latch ...` | Seq | planned (slice 6) |
-| AC-R-SEQ-10.1 | SeqPlaybackTests.cpp | `AC-R-SEQ-10.1 Given a 5-Step Pattern played, then Step 1 of the next pass starts exactly 30 ...` | Seq | planned (slice 6) |
-| AC-R-SEQ-11.1 | SeqPlaybackTests.cpp | `AC-R-SEQ-11.1 Given Fresh and Running for 60 s, then every CPU Gate rise lies in the ...` | Seq | planned (slice 6) |
-| AC-R-SEQ-12.1 | SeqPlaybackTests.cpp | `AC-R-SEQ-12.1 Given Pattern Write in Pitch Submode, when the A Note Key is held from sample ...` | Seq | planned (slice 6) |
-| AC-R-SEQ-13.1 | SeqPlaybackTests.cpp | `AC-R-SEQ-13.1 Given demo Track 1 in Track Play, then Measure 2 Latches 2.417 V on Step 1 ...` | Seq | planned (slice 6) |
-| AC-R-SEQ-14.1 | SeqPlaybackTests.cpp | `AC-R-SEQ-14.1 Given Running on a Pattern whose Step 1 is a Note, when RUN/STOP is pressed ...` | Seq | planned (slice 6) |
-| AC-R-SEQ-14.2 | SeqPlaybackTests.cpp | `AC-R-SEQ-14.2 Given Stopped in Pitch Submode with Note Key C held, when C is released and D ...` | Seq | planned (slice 6) |
+| AC-R-CLK-1.1 | SeqClockTests.cpp | `AC-R-CLK-1.1 Given Fresh at tempo 40, 120 and 300, when Running, then the first Tick is 10 ...` | Seq | done |
+| AC-R-CLK-1.2 | SeqClockTests.cpp | `AC-R-CLK-1.2 Given Running at tempo 120, when tempo is set to 240 at a block boundary 500 ...` | Seq | done |
+| AC-R-CLK-1.3 | SeqClockTests.cpp | `AC-R-CLK-1.3 Given 44.1 kHz and tempo 120 (Tick 918.75 samples), when Running, then Tick ...` | Seq | done |
+| AC-R-CLK-2.1 | SeqClockTests.cpp | `AC-R-CLK-2.1 Given Fresh with sync Host and a host play-head at 100 BPM, transport starting ...` | Seq | done |
+| AC-R-CLK-2.2 | SeqClockTests.cpp | `AC-R-CLK-2.2 Given as before but starting at position 0.01 quarter note, then the first ...` | Seq | done |
+| AC-R-CLK-2.3 | SeqClockTests.cpp | `AC-R-CLK-2.3 Given sync Host at 100 BPM, block size 64, Running from position 0, when the ...` | Seq | done |
+| AC-R-CLK-2.4 | SeqClockTests.cpp | `AC-R-CLK-2.4 Given sync Host, transport playing and Running, when a state is loaded, then ...` | Seq | done |
+| AC-R-CLK-2.5 | SeqClockTests.cpp | `AC-R-CLK-2.5 Given sync Host at 120 BPM with a host loop from 4.0 back to 0.0 quarter notes ...` | Seq | done |
+| AC-R-CLK-2.6 | SeqClockTests.cpp | `AC-R-CLK-2.6 Given sync Host, transport playing from position 0 at 120 BPM rising linearly ...` | Seq | done |
+| AC-R-CLK-3.1 | SeqClockTests.cpp | `AC-R-CLK-3.1 Given sync Host and (a) no play-head, (b) a play-head that reports only time ...` | Seq | done |
+| AC-R-CLK-3.2 | SeqClockTests.cpp | `AC-R-CLK-3.2 Given sync Host and Running on a playing transport with a position, when a ...` | Seq | done |
+| AC-R-CLK-4.1 | SeqClockTests.cpp | `AC-R-CLK-4.1 Given Running with sync Internal, when sync is set to Host at a block ...` | Seq | done |
+| AC-R-SEQ-1.1 | SeqPlaybackTests.cpp | `AC-R-SEQ-1.1 Given a 16-Step Sixteenth Pattern and a 12-Step Triplet Pattern at tempo 120, ...` | Seq | done |
+| AC-R-SEQ-1.2 | SeqPlaybackTests.cpp | `AC-R-SEQ-1.2 Given sync Host with the transport starting at 2.5 quarter notes, then Step ...` | Seq | done |
+| AC-R-SEQ-2.1 | SeqPlaybackTests.cpp | `AC-R-SEQ-2.1 Given C D E F / N N R N played, then the CV targets are 2.000, 2.167, ...` | Seq | done |
+| AC-R-SEQ-3.1 | SeqPlaybackTests.cpp | `AC-R-SEQ-3.1 Given single-Note Patterns C, A, C', C-, C'+ played, then the Latched CV is ...` | Seq | done |
+| AC-R-SEQ-4.1 | SeqPlaybackTests.cpp | `AC-R-SEQ-4.1 Given C D / N N played, then each Note has its own CPU Gate rising edge in the ...` | Seq | done |
+| AC-R-SEQ-5.1 | SeqPlaybackTests.cpp | `AC-R-SEQ-5.1 Given C / N T T played, then there is one CPU Gate pulse, rising in the ...` | Seq | done |
+| AC-R-SEQ-5.2 | SeqPlaybackTests.cpp | `AC-R-SEQ-5.2 Given C / N R T played, then the gate is off through Steps 2 to 16.` | Seq | done |
+| AC-R-SEQ-6.1 | SeqPlaybackTests.cpp | `AC-R-SEQ-6.1 Given C / N played in Sixteenth mode, then CPU Gate falls in the off-window of ...` | Seq | done |
+| AC-R-SEQ-7.1 | SeqPlaybackTests.cpp | `AC-R-SEQ-7.1 Given Cs G / N N played, then CPU Gate stays on from Step 1 to the off-window ...` | Seq | done |
+| AC-R-SEQ-7.2 | SeqPlaybackTests.cpp | `AC-R-SEQ-7.2 Given Cs / N played, then CPU Gate falls in the off-window of Tick 3 of Step 1 ...` | Seq | done |
+| AC-R-SEQ-7.3 | SeqPlaybackTests.cpp | `AC-R-SEQ-7.3 Given a 1-Step Pattern Cs / N played for 3 s, then CPU Gate rises once and ...` | Seq | done |
+| AC-R-SEQ-7.4 | SeqPlaybackTests.cpp | `AC-R-SEQ-7.4 Given I-A-2 = 16 Notes on slots all {C} with the Slide flag on slot 16, and ...` | Seq | done |
+| AC-R-SEQ-8.1 | SeqPlaybackTests.cpp | `AC-R-SEQ-8.1 Given Cs Gs E / N N N played, then the Slide Line is on from Step 2's Latch ...` | Seq | done |
+| AC-R-SEQ-9.1 | SeqPlaybackTests.cpp | `AC-R-SEQ-9.1 Given Ca D / N R R N played, then the Accent bit is on from Step 1's Latch ...` | Seq | done |
+| AC-R-SEQ-10.1 | SeqPlaybackTests.cpp | `AC-R-SEQ-10.1 Given a 5-Step Pattern played, then Step 1 of the next pass starts exactly 30 ...` | Seq | done |
+| AC-R-SEQ-11.1 | SeqPlaybackTests.cpp | `AC-R-SEQ-11.1 Given Fresh and Running for 60 s, then every CPU Gate rise lies in the ...` | Seq | done |
+| AC-R-SEQ-12.1 | SeqPlaybackTests.cpp | `AC-R-SEQ-12.1 Given Pattern Write in Pitch Submode, when the A Note Key is held from sample ...` | Seq | done |
+| AC-R-SEQ-13.1 | SeqPlaybackTests.cpp | `AC-R-SEQ-13.1 Given demo Track 1 in Track Play, then Measure 2 Latches 2.417 V on Step 1 ...` | Seq | done |
+| AC-R-SEQ-14.1 | SeqPlaybackTests.cpp | `AC-R-SEQ-14.1 Given Running on a Pattern whose Step 1 is a Note, when RUN/STOP is pressed ...` | Seq | done |
+| AC-R-SEQ-14.2 | SeqPlaybackTests.cpp | `AC-R-SEQ-14.2 Given Stopped in Pitch Submode with Note Key C held, when C is released and D ...` | Seq | done |
 | AC-R-PW-1.1 | SeqPatternWriteTests.cpp | `AC-R-PW-1.1 Given Stopped in Pattern Write, Normal, when Pattern Key 2 is held and Pattern ...` | Seq | planned (slice 7) |
 | AC-R-PW-2.1 | SeqPatternWriteTests.cpp | `AC-R-PW-2.1 Given I-A-1 (demo), when Pattern Key 1 is held and CLEAR pressed, then Step ...` | Seq | planned (slice 7) |
 | AC-R-PW-3.1 | SeqPatternWriteTests.cpp | `AC-R-PW-3.1 Given a cleared Pattern, when FUNCTION is held, K9 pressed 12 times and ...` | Seq | planned (slice 7) |
@@ -283,15 +283,15 @@ passing test exists that covers the whole criterion.
 | AC-R-TAPW-5.1 | SeqTapWriteTests.cpp | `AC-R-TAPW-5.1 Given armed and the first tap 10 ms before the end of a pass, then the target ...` | Seq | planned (slice 7) |
 | AC-R-TAPW-6.1 | SeqTapWriteTests.cpp | `AC-R-TAPW-6.1 Given a completed recording pass, then no click occurs afterwards, further TAP ...` | Seq | planned (slice 7) |
 | AC-R-TAPW-7.1 | SeqTapWriteTests.cpp | `AC-R-TAPW-7.1 Given the demo Pattern Running in Pattern Write and CLEAR pressed, when no TAP ...` | Seq | planned (slice 7) |
-| AC-R-PP-1.1 | SeqPatternPlayTests.cpp | `AC-R-PP-1.1 Given Shift 3 set while Stopped and Running, when Pattern Key 2 is pressed ...` | Seq | planned (slice 6) |
-| AC-R-PP-1.2 | SeqPatternPlayTests.cpp | `AC-R-PP-1.2 Given I-A-1 Running, when Pattern Key 3 is pressed during Step 3 and PITCH ...` | Seq | planned (slice 6) |
-| AC-R-PP-2.1 | SeqPatternPlayTests.cpp | `AC-R-PP-2.1 Given Stopped, when Pattern Key 1 is held and Pattern Key 3 pressed, then ...` | Seq | planned (slice 6) |
-| AC-R-PP-2.2 | SeqPatternPlayTests.cpp | `AC-R-PP-2.2 Given a Chain 1 to 2 Running, when Pattern Key 4 is pressed during Pattern 1, ...` | Seq | planned (slice 6) |
-| AC-R-PP-3.1 | SeqPatternPlayTests.cpp | `AC-R-PP-3.1 Given I-A-1 Running, when K200 is pressed, then I-B-1 starts when the pass ...` | Seq | planned (slice 6) |
-| AC-R-PP-4.1 | SeqPatternPlayTests.cpp | `AC-R-PP-4.1 Given Stopped, when PITCH MODE is held and F pressed, then the Shift is 5, ...` | Seq | planned (slice 6) |
-| AC-R-PP-5.1 | SeqPatternPlayTests.cpp | `AC-R-PP-5.1 Given Stopped with Shift 9 and tuning 0, when TAP is held for 500 ms, then the ...` | Seq | planned (slice 6) |
-| AC-R-PP-5.2 | SeqPatternPlayTests.cpp | `AC-R-PP-5.2 Given the tuning tone sounding with Shift 0 (TAP held), when PITCH MODE is ...` | Seq | planned (slice 6) |
-| AC-R-PP-6.1 | SeqPatternPlayTests.cpp | `AC-R-PP-6.1 Given Pattern Play Stopped with I-A-1 selected and Shift 0, when CLEAR, TIME ...` | Seq | planned (slice 6) |
+| AC-R-PP-1.1 | SeqPatternPlayTests.cpp | `AC-R-PP-1.1 Given Shift 3 set while Stopped and Running, when Pattern Key 2 is pressed ...` | Seq | done |
+| AC-R-PP-1.2 | SeqPatternPlayTests.cpp | `AC-R-PP-1.2 Given I-A-1 Running, when Pattern Key 3 is pressed during Step 3 and PITCH ...` | Seq | done |
+| AC-R-PP-2.1 | SeqPatternPlayTests.cpp | `AC-R-PP-2.1 Given Stopped, when Pattern Key 1 is held and Pattern Key 3 pressed, then ...` | Seq | done |
+| AC-R-PP-2.2 | SeqPatternPlayTests.cpp | `AC-R-PP-2.2 Given a Chain 1 to 2 Running, when Pattern Key 4 is pressed during Pattern 1, ...` | Seq | done |
+| AC-R-PP-3.1 | SeqPatternPlayTests.cpp | `AC-R-PP-3.1 Given I-A-1 Running, when K200 is pressed, then I-B-1 starts when the pass ...` | Seq | done |
+| AC-R-PP-4.1 | SeqPatternPlayTests.cpp | `AC-R-PP-4.1 Given Stopped, when PITCH MODE is held and F pressed, then the Shift is 5, ...` | Seq | done |
+| AC-R-PP-5.1 | SeqPatternPlayTests.cpp | `AC-R-PP-5.1 Given Stopped with Shift 9 and tuning 0, when TAP is held for 500 ms, then the ...` | Seq | done for the sequencer part (DAC code 35 + Shift, 3.750 V); the output-fundamental part SKIPs while the main output is silent and runs once the Voice is integrated (D-S-3) |
+| AC-R-PP-5.2 | SeqPatternPlayTests.cpp | `AC-R-PP-5.2 Given the tuning tone sounding with Shift 0 (TAP held), when PITCH MODE is ...` | Seq | done |
+| AC-R-PP-6.1 | SeqPatternPlayTests.cpp | `AC-R-PP-6.1 Given Pattern Play Stopped with I-A-1 selected and Shift 0, when CLEAR, TIME ...` | Seq | done |
 | AC-R-TR-1.1 | SeqTrackTests.cpp | `AC-R-TR-1.1 Given Track Play, Stopped, current Measure 2, when CLEAR is pressed, then the ...` | Seq | planned (slice 8) |
 | AC-R-TR-2.1 | SeqTrackTests.cpp | `AC-R-TR-2.1 Given Track Write, Stopped, when FUNCTION is held and K100, 3, 1 are pressed, ...` | Seq | planned (slice 8) |
 | AC-R-TR-3.1 | SeqTrackTests.cpp | `AC-R-TR-3.1 Given Track Write on Track 7, when 64 is entered and FUNCTION released, then ...` | Seq | planned (slice 8) |
@@ -317,17 +317,17 @@ passing test exists that covers the whole criterion.
 | AC-R-TP-4.1 | SeqTrackTests.cpp | `AC-R-TP-4.1 Given a 4-Measure Track with Segno Measure 2, Running, when TAP is pressed in ...` | Seq | planned (slice 8) |
 | AC-R-TP-4.2 | SeqTrackTests.cpp | `AC-R-TP-4.2 Given a pending Track change, when TAP is pressed, then no D.S. jump happens. ...` | Seq | planned (slice 8) |
 | AC-R-TP-5.1 | SeqTrackTests.cpp | `AC-R-TP-5.1 Given demo Track 1 in Track Play, Running and Stopped, when PITCH MODE is held ...` | Seq | planned (slice 8) |
-| AC-R-LED-1.1 | SeqLedTests.cpp | `AC-R-LED-1.1 The RUN LED is lit exactly while Running (checked across AC-R-RUN-1.1).` | Seq | planned (slice 6 to 8) |
-| AC-R-LED-0.1 | SeqLedTests.cpp | `AC-R-LED-0.1 Given Track Write, Stopped, demo Track 1, when FUNCTION, CLEAR and PITCH MODE ...` | Seq | planned (slice 6 to 8) |
-| AC-R-LED-2.1 | SeqLedTests.cpp | `AC-R-LED-2.1 Given Pattern Write, then the LEDs NORMAL MODE, PITCH MODE, TIME MODE are lit ...` | Seq | planned (slice 6 to 8) |
-| AC-R-LED-3.1 | SeqLedTests.cpp | `AC-R-LED-3.1 Given Fresh, then LED 1 flashes, the K100 LED is steady and all other Key LEDs ...` | Seq | planned (slice 6 to 8) |
-| AC-R-LED-4.1 | SeqLedTests.cpp | `AC-R-LED-4.1 Given Fresh, then LED 1 is on during [0, 250) ms and off during [250, 500) ms ...` | Seq | planned (slice 6 to 8) |
-| AC-R-LED-5.1 | SeqLedTests.cpp | `AC-R-LED-5.1 Given Pattern Write, I-A-2 written as all slots {C, no flags} through Memory ...` | Seq | planned (slice 6 to 8) |
-| AC-R-LED-6.1 | SeqLedTests.cpp | `AC-R-LED-6.1 Given Time Submode, when K0 is pressed, then only the K0 LED is lit among the ...` | Seq | planned (slice 6 to 8) |
-| AC-R-LED-7.1 | SeqLedTests.cpp | `AC-R-LED-7.1 Given the values 131, 55, 101, 10, 7, 100 on the number display, then the LEDs ...` | Seq | planned (slice 6 to 8) |
-| AC-R-LED-8.1 | SeqLedTests.cpp | `AC-R-LED-8.1 Given demo Track 1 in Track Play Running, then LED 1 flashes and K100 is ...` | Seq | planned (slice 6 to 8) |
-| AC-R-LED-9.1 | SeqLedTests.cpp | `AC-R-LED-9.1 Given Pattern Write, Stopped, when FUNCTION is held and K9 pressed, then the ...` | Seq | planned (slice 6 to 8) |
-| AC-R-LED-10.1 | SeqLedTests.cpp | `AC-R-LED-10.1 Given Track Write Running with candidate A-2 Shift 7, when PITCH MODE is held, ...` | Seq | planned (slice 6 to 8) |
+| AC-R-LED-1.1 | SeqLedTests.cpp | `AC-R-LED-1.1 The RUN LED is lit exactly while Running (checked across AC-R-RUN-1.1).` | Seq | done |
+| AC-R-LED-0.1 | SeqLedTests.cpp | `AC-R-LED-0.1 Given Track Write, Stopped, demo Track 1, when FUNCTION, CLEAR and PITCH MODE ...` | Seq | done |
+| AC-R-LED-2.1 | SeqLedTests.cpp | `AC-R-LED-2.1 Given Pattern Write, then the LEDs NORMAL MODE, PITCH MODE, TIME MODE are lit ...` | Seq | done |
+| AC-R-LED-3.1 | SeqLedTests.cpp | `AC-R-LED-3.1 Given Fresh, then LED 1 flashes, the K100 LED is steady and all other Key LEDs ...` | Seq | done |
+| AC-R-LED-4.1 | SeqLedTests.cpp | `AC-R-LED-4.1 Given Fresh, then LED 1 is on during [0, 250) ms and off during [250, 500) ms ...` | Seq | done |
+| AC-R-LED-5.1 | SeqLedTests.cpp | `AC-R-LED-5.1 Given Pattern Write, I-A-2 written as all slots {C, no flags} through Memory ...` | Seq | done |
+| AC-R-LED-6.1 | SeqLedTests.cpp | `AC-R-LED-6.1 Given Time Submode, when K0 is pressed, then only the K0 LED is lit among the ...` | Seq | done |
+| AC-R-LED-7.1 | SeqLedTests.cpp | `AC-R-LED-7.1 Given the values 131, 55, 101, 10, 7, 100 on the number display, then the LEDs ...` | Seq | done |
+| AC-R-LED-8.1 | SeqLedTests.cpp | `AC-R-LED-8.1 Given demo Track 1 in Track Play Running, then LED 1 flashes and K100 is ...` | Seq | done |
+| AC-R-LED-9.1 | SeqLedTests.cpp | `AC-R-LED-9.1 Given Pattern Write, Stopped, when FUNCTION is held and K9 pressed, then the ...` | Seq | done |
+| AC-R-LED-10.1 | SeqLedTests.cpp | `AC-R-LED-10.1 Given Track Write Running with candidate A-2 Shift 7, when PITCH MODE is held, ...` | Seq | done |
 | AC-R-MIDI-1.1 | MidiTests.cpp | `AC-R-MIDI-1.1 Given Fresh and Stopped, when note-on 45 velocity 80 arrives at sample 1000 ...` | MIDI/IO | planned (slice 9) |
 | AC-R-MIDI-1.2 | MidiTests.cpp | `AC-R-MIDI-1.2 Given Stopped and MIDI note 36 held for 100 ms, when note-off 36 and note-on ...` | MIDI/IO | planned (slice 9) |
 | AC-R-MIDI-2.1 | MidiTests.cpp | `AC-R-MIDI-2.1 Given note 36 held, when note-on 48 arrives, then there is no gate edge, the ...` | MIDI/IO | planned (slice 9) |
@@ -377,20 +377,20 @@ passing test exists that covers the whole criterion.
 | AC-N-9.1 | StateTests.cpp | `AC-N-9.1 Given every Pattern and Measure at non-default values, the saved state is at ...` | Core | done |
 | AC-N-10.1 | VoiceOutputTests.cpp | `AC-N-10.1 Given 1 s at block size 1 with random parameter values every block, then 9 s ...` | Voice | planned (slice 5; full check after slice 6) |
 | AC-N-14.1 | StateTests.cpp | `AC-N-14.1 Given an instance that was never prepared, setStateInformation with an edited ...` | Core | done |
-| AC-E-2.1 | EdgeCaseTests.cpp | `AC-E-2.1 Given Test Memory with I-A-2 all Rest selected and Running, when Pattern Key 1 ...` | Seq | planned (slice 6 to 8) |
-| AC-E-3.1 | EdgeCaseTests.cpp | `AC-E-3.1 Given C D / N N N N played, then Steps 3 and 4 Latch 2.000 V.` | Seq | planned (slice 6 to 8) |
-| AC-E-7.1 | EdgeCaseTests.cpp | `AC-E-7.1 Given I-A-1 = the first and I-A-2 = the second Pattern of D-9, Chain 1 to 2 ...` | Seq | planned (slice 6 to 8) |
-| AC-E-8.1 | EdgeCaseTests.cpp | `AC-E-8.1 Given a Pitch Entry {C, Down, Up} played, then 1.000 V is Latched. In Pitch ...` | Seq | planned (slice 6 to 8) |
-| AC-E-14.1 | EdgeCaseTests.cpp | `AC-E-14.1 Given Track Write on Track 1 at current Measure 65, Running, when Pattern Key ...` | Seq | planned (slice 6 to 8) |
-| AC-E-15.1 | EdgeCaseTests.cpp | `AC-E-15.1 Given Track Write Running, when CLEAR and TAP are pressed at Measure 3 and ...` | Seq | planned (slice 6 to 8) |
-| AC-E-18.1 | EdgeCaseTests.cpp | `AC-E-18.1 Given PITCH MODE latched in Pattern Play, Stopped, when mode is set to Track ...` | Seq | planned (slice 6 to 8) |
-| AC-E-19.1 | EdgeCaseTests.cpp | `AC-E-19.1 Given TAP latched in Pattern Play, Stopped, tuning tone sounding, when the ...` | Seq | planned (slice 7) |
-| AC-E-20.1 | EdgeCaseTests.cpp | `AC-E-20.1 Given Sync Host at 20 and at 999 BPM, then a 16-Step pass lasts 12.000 s and ...` | Seq | planned (slice 9) |
-| AC-E-21.1 | EdgeCaseTests.cpp | `AC-E-21.1 Given Sync Host, C / N T T played, when the host tempo changes from 100 to 200 ...` | Seq | planned (slice 9) |
-| AC-E-22.1 | EdgeCaseTests.cpp | `AC-E-22.1 Given Running, when the plugin is re-prepared at another sample rate, then the ...` | Seq | planned (slice 6) |
-| AC-E-24.1 | EdgeCaseTests.cpp | `AC-E-24.1 Given two instances, when Pattern Clear is applied to I-A-1 in one, then the ...` | Seq | planned (slice 6 to 8) |
+| AC-E-2.1 | EdgeCaseTests.cpp | `AC-E-2.1 Given Test Memory with I-A-2 all Rest selected and Running, when Pattern Key 1 ...` | Seq | done |
+| AC-E-3.1 | EdgeCaseTests.cpp | `AC-E-3.1 Given C D / N N N N played, then Steps 3 and 4 Latch 2.000 V.` | Seq | done |
+| AC-E-7.1 | EdgeCaseTests.cpp | `AC-E-7.1 Given I-A-1 = the first and I-A-2 = the second Pattern of D-9, Chain 1 to 2 ...` | Seq | done |
+| AC-E-8.1 | EdgeCaseTests.cpp | `AC-E-8.1 Given a Pitch Entry {C, Down, Up} played, then 1.000 V is Latched. In Pitch ...` | Seq | done |
+| AC-E-14.1 | EdgeCaseTests.cpp | `AC-E-14.1 Given Track Write on Track 1 at current Measure 65, Running, when Pattern Key ...` | Seq | done |
+| AC-E-15.1 | EdgeCaseTests.cpp | `AC-E-15.1 Given Track Write Running, when CLEAR and TAP are pressed at Measure 3 and ...` | Seq | done |
+| AC-E-18.1 | EdgeCaseTests.cpp | `AC-E-18.1 Given PITCH MODE latched in Pattern Play, Stopped, when mode is set to Track ...` | Seq | done |
+| AC-E-19.1 | EdgeCaseTests.cpp | `AC-E-19.1 Given TAP latched in Pattern Play, Stopped, tuning tone sounding, when the ...` | Seq | done |
+| AC-E-20.1 | EdgeCaseTests.cpp | `AC-E-20.1 Given Sync Host at 20 and at 999 BPM, then a 16-Step pass lasts 12.000 s and ...` | Seq | done |
+| AC-E-21.1 | EdgeCaseTests.cpp | `AC-E-21.1 Given Sync Host, C / N T T played, when the host tempo changes from 100 to 200 ...` | Seq | done |
+| AC-E-22.1 | EdgeCaseTests.cpp | `AC-E-22.1 Given Running, when the plugin is re-prepared at another sample rate, then the ...` | Seq | done |
+| AC-E-24.1 | EdgeCaseTests.cpp | `AC-E-24.1 Given two instances, when Pattern Clear is applied to I-A-1 in one, then the ...` | Seq | done |
 | AC-E-28.1 | EngineTests.cpp | `AC-E-28.1 Given a prepared instance whose processBlock is not called and Note Key C held ...` | Core | done |
-| AC-E-29.1 | EdgeCaseTests.cpp | `AC-E-29.1 Given I-A-1 Running in Pattern Play with Shift 5 set while Stopped, when ...` | Seq | planned (slice 6 to 8) |
+| AC-E-29.1 | EdgeCaseTests.cpp | `AC-E-29.1 Given I-A-1 Running in Pattern Play with Shift 5 set while Stopped, when ...` | Seq | done |
 | AC-F-1.1 | FlowTests.cpp | `AC-F-1.1 Following F-1 on Pattern I-A-2 (TRACK/GROUP 1, K100, Pattern Key 2) with ...` | Flows | planned (slice 11, after slices 6 to 8) |
 | AC-F-2.1 | FlowTests.cpp | `AC-F-2.1 Given D-4 written without Accent or Slide flags (Memory access), following F-2 ...` | Flows | planned (slice 11, after slices 6 to 8) |
 | AC-F-3.1 | FlowTests.cpp | `AC-F-3.1 Given slots holding the pitches of D-3, following F-3 (RUN/STOP; CLEAR during ...` | Flows | planned (slice 11, after slices 6 to 8) |

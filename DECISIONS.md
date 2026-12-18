@@ -141,3 +141,65 @@ VCA, output, CV/Gate bus values) belongs to `dsp::Voice`. The DAC voltage is `(c
 (`dacVolts`).
 **Why:** Lets the Voice and the sequencer be built and tested in parallel with no shared code but one header.
 **Spec:** Appendix A/B, R-V-*, 7.x.
+
+## D-S-1 Tick time used for edge scheduling
+**What:** With the Internal clock a Tick's cause time is its exact (fractional) time per 7.2; with the Host clock
+it is the sample on which the Tick takes effect. Service Tick edges (R-SEQ-11/12) are computed from that time.
+**Why:** Simplest reading of the time model for both clock sources; host Ticks are sample-quantized by R-CLK-2.
+**Spec:** 7.2, R-CLK-2, R-SEQ-11, R-SEQ-12.
+
+## D-S-2 Shared sequencer test helpers
+**What:** `tests/SeqTestSupport.h` (header-only) holds the sequencer probe recorder, timing windows and common
+gestures (Test Memory write, Pattern Play start) used by all `Seq*Tests.cpp` and `EdgeCaseTests.cpp`.
+**Why:** One definition of the time windows of 13 for all sequencer ACs.
+**Spec:** 13.
+
+## D-S-3 Voice-dependent assertions while the Voice is a placeholder
+**What:** Assertions on the main output in sequencer ACs (only the fundamental part of AC-R-PP-5.1) `SKIP` while
+the main output is silent; the sequencer part (DAC code, Shift, CV volts) is asserted unconditionally.
+**Why:** The Voice is built in a parallel stream; the test runs fully once integrated.
+**Spec:** AC-R-PP-5.1.
+
+## D-S-4 R-TR-8 on every change of the effective position
+**What:** Whenever the effective trackgroup/Track changes (in any Mode, Running or Stopped), the playing Track and
+measure follow R-TR-8 (measure 1 of the new Track).
+**Why:** Simplest consistent rule; the spec lists the effect without restricting it to one Mode.
+**Spec:** R-TR-8.
+
+## D-S-5 Track Write shift gesture on an effective candidate
+**What:** In Track Write, a shift gesture whose target candidate is already the effective candidate changes only
+the Shift, applied at the next Pattern start.
+**Why:** Matches Pattern Play's pending-shift behaviour (R-PP-*).
+**Spec:** R-TW-*.
+
+## D-S-6 Cancel-release of the R-PW-11 key
+**What:** When the key that started an R-PW-11 pending return is released by a gesture cancel, the pending return is
+discarded and the Submode stays.
+**Spec:** R-PW-11, R-GEN-3.
+
+## D-S-7 Host drift with two Tick candidates on sample 0
+**What:** If the drift correction of R-CLK-2 (d > 0) and the regular grid both put a Tick on sample 0 of a block,
+one Tick is emitted.
+**Spec:** R-CLK-2.
+
+## D-S-8 Panel sound start with CPU Gate on
+**What:** A Panel sound start turns CPU Gate off on the press sample whenever it is on, then follows the Service
+Tick schedule for Latch and gate on.
+**Spec:** R-SEQ-11, R-SEQ-14.
+
+## D-S-9 Pattern Clear ends the Chain
+**What:** Pattern Clear ends a Chain and resets Shift as R-SEL-3 does.
+**Spec:** R-SEL-3, R-PW-*.
+
+## D-S-10 Now-playing Probes while Stopped
+**What:** While Stopped the now-playing state Probes report none; between run start and the first Tick they report
+the Pattern about to play with Step 0.
+**Spec:** N-13, 7.4.
+
+## D-S-11 TAP cancel-release during tap writing
+**What:** A cancel-release of TAP during tap writing ends the tap Note immediately, regardless of sustain keys.
+**Spec:** R-TAPW-*, R-GEN-3.
+
+## D-S-12 Track Play TAP while another trackgroup is shown
+**What:** In Track Play, TAP is ignored while the selected trackgroup differs from the playing Track's.
+**Spec:** R-TP-*.
