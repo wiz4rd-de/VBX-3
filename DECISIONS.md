@@ -261,3 +261,87 @@ the Pattern about to play with Step 0.
 **Why:** B.2 names the SAW-based value for the output's fundamental; a zero-crossing estimate on the
 high-passed, filtered main output is biased by about 3 cents and is not the procedure the spec defines.
 **Spec:** AC-R-PP-5.1, B.2.
+
+## D-P-1 Panel editor replaces the generic editor; focus handling
+**What:** `createEditor()` returns `vtb3::editor::PanelEditor` (D-2 is superseded). The editor wants keyboard
+focus, takes it once when it first becomes showing (`parentHierarchyChanged`, `visibilityChanged`, or the first
+timer callback that finds it showing) and on every mouse-down on the Panel. Focus requests and the focus query go
+through injectable handlers (default `grabKeyboardFocus()` and `hasKeyboardFocus(true)`); editor tests inject both,
+because a component that is not on the desktop cannot hold JUCE's keyboard focus without a display.
+**Why:** Spec 5.2 focus rules; N-13 item 10 requires editor tests without a display.
+**Spec:** 5.2, N-13 item 10, AC-N-7.3.
+
+## D-P-2 One transform for the scale; drag distances in base pixels
+**What:** The whole face (1200 x 584 base coordinates) is one component scaled by an `AffineTransform`; the scale
+is the window width / 1200. Resize limits 600 x 292 to 2400 x 1168, fixed aspect ratio 1200/584, JUCE's corner
+resizer. Every resize after construction writes the scale to the processor (clamped 50..200 %, not stepped);
+opening the editor does not change it. Knob drag distances (200 px, 2000 px with Shift) and the Rotary's 40 px per
+position are measured in base pixels, so on screen they scale with the editor.
+**Why:** Simplest way to keep every position, hit area and legend of 5.1 proportional; spec 5.2 states the
+distances at 100 % scale.
+**Spec:** 5.1, 5.2, 4.4, 14 (editor scale steps).
+
+## D-P-3 Wheel notches and mouse buttons
+**What:** Each mouse-wheel event with a non-zero vertical delta is one notch (direction from the sign, honouring
+`isReversed`; smooth-scroll deltas are not accumulated). Only the primary button makes a pointer hold or turns a
+Knob, Rotary or switch; Shift-click and secondary click (JUCE `isPopupMenu`) latch a Key or Button; any button
+removes an existing latch; other buttons do nothing.
+**Why:** Spec 5.2 gives the step per notch but not how to count notches across platforms.
+**Spec:** 5.2.
+
+## D-P-4 Rotary pointer operation and MODE layout
+**What:** A mouse-down outside an 8 px hub selects the position whose direction is nearest to the click (so clicking
+a position legend selects it); a drag then moves from that position by whole 40 px steps (truncated toward zero),
+up = clockwise = higher position. TRACK/GROUP positions 1..7 lie from -135 to +135 degrees; MODE positions lie on the
+left from -150 to -30 degrees, so bottom to top (PATTERN WRITE ... TRACK WRITE) is clockwise.
+**Spec:** 5.1, 5.2.
+
+## D-P-5 Computer-key tracking
+**What:** The editor tracks the 24 mapped key codes (upper-case letters, digits, space, tab) by querying the
+key-state function on every `keyStateChanged` and `keyPressed`; only transitions count, so auto-repeat does nothing.
+A key-down while Ctrl, Cmd or Alt is down, or while an overlay is open, is inactive: it holds nothing and its key-up
+does nothing. `keyPressed` consumes Space and Tab always and mapped keys when no Ctrl, Cmd or Alt is down; with an
+overlay open, Esc closes About, Esc and Return cancel Reset Memory.
+**Why:** Spec 5.2 and 5.3 (keys still down at overlay close act only after a new press).
+**Spec:** 5.2, 5.3, AC-N-7.3.
+
+## D-P-6 Accessibility actions
+**What:** The press action of a Key or Button sends a pointer press and, on the first refresh whose snapshot shows
+a larger `appliedEventSeq` than at the press (the block that applied the press has been processed), the release.
+It is ignored while the control is already held or an overlay is open. Knobs and Rotaries expose a ranged value
+interface in plain parameter units (gesture around each set). Switches offer toggle and press actions (both
+toggle), which the spec does not list but which a toggle needs.
+**Spec:** 5.2.
+
+## D-P-7 Refresh and drawn state
+**What:** The refresh timer runs every 25 ms (40 Hz). Each refresh copies the snapshot and compares, against what
+was last drawn: the 21 LED states (the full `LedState`, so a flash phase change counts), held and latched state of
+the 24 Keys and Buttons (from `PanelInput`, which also reflects resets after state load or Memory Reset), and the
+parameter values of Knobs, Rotaries and switches (Rotaries are drawn at the parameter value, 4.5). Only changed
+regions are repainted and reported to the repaint observer in base coordinates. User actions run the same diff at
+once without copying the snapshot. The drawn state is initialised in the constructor, so the first callback marks
+only real changes.
+**Spec:** N-7, N-13 item 10, AC-N-7.2.
+
+## D-P-8 Overlays and the context menu
+**What:** About and Reset Memory are permanent, hidden children of the face, shown on demand (never deleted inside
+their own mouse callbacks); only one is open at a time. Opening one sends `PanelInput::overlayOpened()`. While one is
+open, every Panel component ignores pointer input. The popup menu itself releases nothing (spec 5.3 names only the
+overlays). Reset confirms with `processor.resetMemory()` (the controller's `confirmMemoryReset` path); Cancel, Esc,
+Return and closing the editor change nothing. Editor tests check the menu items through
+`PanelEditor::createContextMenu()` and act through `menuItemChosen()` and the overlay buttons' `onClick`, since a
+popup window cannot be shown without a display.
+**Spec:** 5.3, F-9, KICKOFF step 4.
+
+## D-P-9 Panel sizes and drawing not given by the spec
+**What:** K9, K0, K100, K200 are 48 x 40 px keys (the spec sizes only Note Keys and Buttons); TAP is 80 x 56 px
+("large"); the rear-strip legends without a control get a jack circle; the time, triplet, saw, square and segno
+symbols are simple vector paths; the legend bands are white on black.
+**Spec:** 5.1, 11, 14 (exact drawing is the implementer's).
+
+## D-P-10 Flow test inputs
+**What:** Consecutive Panel presses in the AC-F tests are 20 ms apart (each a 5 ms press). AC-F-7.1 writes the D-10
+Track through Memory access (its Given is "that Track"); AC-F-6.1 builds it through Panel presses. AC-F-5.1 holds TAP
+for 1.3 s and measures the B.2 SAW-based fundamental over 1.0 s from 0.2 s after the Note start; "higher" is checked
+as more than 50 cents above the centred value (+0.1 `tuning` is +70 cents).
+**Spec:** 13 (Flows), B.2.
