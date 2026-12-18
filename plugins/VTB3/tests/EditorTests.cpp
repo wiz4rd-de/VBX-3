@@ -894,3 +894,56 @@ TEST_CASE("VTB3 Panel: context menu, About and Reset Memory overlays", "[editor]
         CHECK(c.panel() == before.panel);
     }
 }
+
+TEST_CASE("VTB3 Panel: flow F-1 through the real editor's Rotary, computer keys and Keys", "[editor][panel][flow]")
+{
+    TestController c;
+    c.render(640);
+    EditorRig rig(c);
+    const auto step = [&] { c.render(960); }; // every key edge lands in its own block
+
+    // MODE Rotary to PATTERN WRITE by a click on that position.
+    auto& mode = rig.editor->getRotary(RotaryId::mode);
+    mode.mouseDown(EditorRig::event(mode, mode.positionPoint(0, 44.0f), juce::ModifierKeys::leftButtonModifier));
+    mode.mouseUp(EditorRig::event(mode, mode.positionPoint(0, 44.0f), {}));
+    step();
+    REQUIRE(c.state().effectiveMode == Mode::patternWrite);
+
+    const auto type = [&](int code)
+    {
+        rig.keyDown(code);
+        step();
+        rig.keyUp(code);
+        step();
+    };
+    type('O'); // K100: Section A
+    type('S'); // Pattern Key 2 (D)
+    rig.keyDown('S'); // hold Pattern Key 2 and press CLEAR: Pattern Clear
+    step();
+    type('Z');
+    rig.keyUp('S');
+    step();
+    type('X'); // PITCH MODE
+    for (const int code : { 'A', 'D', 'G' })
+        type(code); // C, E, G
+    rig.click(Control::function); // FUNCTION by the pointer: back to Normal
+    step();
+    type('V'); // TIME MODE
+    for (const auto entry : fixtures::d1().time)
+        type(entry == TimeEntry::note ? '9' : '0');
+    CHECK(c.state().submode == Submode::normal);
+    CHECK(c.pattern(0, Section::A, 2) == fixtures::d1());
+
+    SeqRecorder rec;
+    c.setInstrumentation(&rec);
+    const auto runStart = c.now();
+    type(juce::KeyPress::spaceKey); // RUN/STOP
+    c.render(static_cast<int>(c.samples(2.1)));
+    c.setInstrumentation(nullptr);
+    CHECK(c.state().running);
+    const auto rises = SeqRecorder::in(rec.rises, runStart, runStart + 96000);
+    REQUIRE(rises.size() == 3);
+    CHECK(inOnWindow(c, tickTime(c, runStart, 1, 0), rises[0]));
+    CHECK(inOnWindow(c, tickTime(c, runStart, 7, 0), rises[1]));
+    CHECK(inOnWindow(c, tickTime(c, runStart, 13, 0), rises[2]));
+}
