@@ -10,6 +10,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <functional>
+#include <optional>
 #include <stdexcept>
 #include <vector>
 
@@ -24,6 +26,138 @@ inline const std::vector<int> oddBlockSizes { 1, 17, 333, 64, 7, 512, 129 };
 /** Value written into channels that the processor has to overwrite (outputs without an input),
     as real hosts do not clear them either. */
 inline constexpr float garbageSample = 0.123f;
+
+/** Host play-head stub for OfflineRenderer, driven by a script of events at absolute sample positions
+    (counted from the renderer's construction). The renderer updates it before each processBlock();
+    an event applies to every block that starts at or after its sample position.
+
+    Between events the position advances continuously while playing: ppq += bpm / 60 per second.
+    Report modes: `full` (playing flag, ppq, bpm, time in samples, time signature), `timeOnly` (only
+    the time in samples, as the JUCE Standalone does), `nothing` (getPosition() returns no value). */
+class ScriptedPlayHead final : public juce::AudioPlayHead
+{
+public:
+    enum class Report
+    {
+        full,
+        timeOnly,
+        nothing
+    };
+
+    struct Event
+    {
+        juce::int64 samplePosition = 0;
+        std::optional<bool> playing;
+        std::optional<double> bpm;
+        std::optional<double> ppq; ///< a jump: the position at samplePosition
+        std::optional<juce::AudioPlayHead::TimeSignature> timeSignature;
+        std::optional<Report> report;
+    };
+
+    /** Custom position source (e.g. a tempo ramp). When set, it replaces the script: it is called
+        with the block's start sample and size and its result is reported as is. */
+    using PositionFunction = std::function<juce::Optional<PositionInfo>(juce::int64 blockStart, int blockSize)>;
+
+    void addEvent(Event event)
+    {
+        const auto at = std::upper_bound(events.begin(), events.end(), event.samplePosition,
+                                         [](juce::int64 p, const Event& e) { return p < e.samplePosition; });
+        events.insert(at, std::move(event));
+    }
+
+    /** Convenience: start playing at `samplePosition` from `ppq` with `bpm`. */
+    void play(juce::int64 samplePosition, double bpm, double ppq = 0.0)
+    {
+        addEvent({ samplePosition, true, bpm, ppq, std::nullopt, std::nullopt });
+    }
+
+    void stop(juce::int64 samplePosition) { addEvent({ samplePosition, false, {}, {}, {}, {} }); }
+
+    void jump(juce::int64 samplePosition, double ppq) { addEvent({ samplePosition, {}, {}, ppq, {}, {} }); }
+
+    void setTempo(juce::int64 samplePosition, double bpm) { addEvent({ samplePosition, {}, bpm, {}, {}, {} }); }
+
+    void setReport(juce::int64 samplePosition, Report report)
+    {
+        addEvent({ samplePosition, {}, {}, {}, {}, report });
+    }
+
+    void setPositionFunction(PositionFunction function) { positionFunction = std::move(function); }
+
+    /** Called by OfflineRenderer before each block. */
+    void prepareBlock(juce::int64 blockStart, int blockSize, double sampleRate)
+    {
+        currentBlockStart = blockStart;
+        currentBlockSize = blockSize;
+
+        // Advance the continuous position to blockStart, applying events in order.
+        while (nextEvent < events.size() && events[nextEvent].samplePosition <= blockStart)
+        {
+            const auto& e = events[nextEvent++];
+            advance(e.samplePosition, sampleRate);
+            if (e.playing)
+                currentPlaying = *e.playing;
+            if (e.bpm)
+                currentBpm = *e.bpm;
+            if (e.ppq)
+                currentPpq = *e.ppq;
+            if (e.timeSignature)
+                currentTimeSignature = *e.timeSignature;
+            if (e.report)
+                currentReport = *e.report;
+        }
+        advance(blockStart, sampleRate);
+    }
+
+    juce::Optional<PositionInfo> getPosition() const override
+    {
+        if (positionFunction)
+            return positionFunction(currentBlockStart, currentBlockSize);
+
+        if (currentReport == Report::nothing)
+            return {};
+
+        PositionInfo info;
+        info.setTimeInSamples(timeInSamples);
+        if (currentReport == Report::timeOnly)
+            return info;
+
+        info.setIsPlaying(currentPlaying);
+        info.setBpm(currentBpm);
+        info.setPpqPosition(currentPpq);
+        info.setTimeSignature(currentTimeSignature);
+        return info;
+    }
+
+    double getPpq() const noexcept { return currentPpq; }
+    bool isPlaying() const noexcept { return currentPlaying; }
+
+private:
+    void advance(juce::int64 toSample, double sampleRate)
+    {
+        const auto delta = toSample - anchorSample;
+        if (delta > 0 && currentPlaying)
+        {
+            currentPpq += static_cast<double>(delta) * currentBpm / (60.0 * sampleRate);
+            timeInSamples += delta;
+        }
+        anchorSample = std::max(anchorSample, toSample);
+    }
+
+    std::vector<Event> events;
+    size_t nextEvent = 0;
+    PositionFunction positionFunction;
+
+    juce::int64 anchorSample = 0;
+    juce::int64 currentBlockStart = 0;
+    int currentBlockSize = 0;
+    bool currentPlaying = false;
+    double currentBpm = 120.0;
+    double currentPpq = 0.0;
+    juce::int64 timeInSamples = 0;
+    juce::AudioPlayHead::TimeSignature currentTimeSignature {};
+    Report currentReport = Report::full;
+};
 
 class OfflineRenderer
 {
@@ -45,7 +179,12 @@ public:
         processor.prepareToPlay(sampleRate, maxBlockSize);
     }
 
-    ~OfflineRenderer() { processor.releaseResources(); }
+    ~OfflineRenderer()
+    {
+        processor.releaseResources();
+        if (playHead != nullptr)
+            processor.setPlayHead(nullptr);
+    }
 
     OfflineRenderer(const OfflineRenderer&) = delete;
     OfflineRenderer& operator=(const OfflineRenderer&) = delete;
@@ -86,6 +225,11 @@ public:
             blockMidi.clear();
             blockMidi.addEvents(midi, position, blockSize, -position);
 
+            if (beforeBlock)
+                beforeBlock(samplesRendered, blockSize);
+            if (playHead != nullptr)
+                playHead->prepareBlock(samplesRendered, blockSize, sampleRate);
+
             if (useBypassedCallback)
                 processor.processBlockBypassed(block, blockMidi);
             else
@@ -95,6 +239,7 @@ public:
                 output.copyFrom(ch, position, block, ch, 0, blockSize);
 
             position += blockSize;
+            samplesRendered += blockSize;
         }
 
         return output;
@@ -102,12 +247,46 @@ public:
 
     double getSampleRate() const noexcept { return sampleRate; }
 
+    /** Total samples rendered since construction (the absolute position of the next block). */
+    juce::int64 getSamplesRendered() const noexcept { return samplesRendered; }
+
+    /** Installs a scripted host play-head (or removes it with nullptr). Without one, the processor's
+        getPlayHead() returns null, as with no host transport at all. */
+    void setPlayHead(ScriptedPlayHead* playHeadToUse)
+    {
+        playHead = playHeadToUse;
+        processor.setPlayHead(playHead);
+    }
+
+    /** Called before each processBlock() with the block's absolute start sample and size, e.g. to
+        queue events that take effect inside that block. */
+    void setBeforeBlockCallback(std::function<void(juce::int64 blockStart, int blockSize)> callback)
+    {
+        beforeBlock = std::move(callback);
+    }
+
+    /** Re-prepares the processor (as a host does after a sample-rate or block-size change). */
+    void reprepare(double newSampleRate, std::vector<int> newBlockSizes)
+    {
+        if (newBlockSizes.empty())
+            throw std::invalid_argument("blockSizes must not be empty");
+        sampleRate = newSampleRate;
+        blockSizes = std::move(newBlockSizes);
+        nextBlockIndex = 0;
+        maxBlockSize = *std::max_element(blockSizes.begin(), blockSizes.end());
+        processor.setRateAndBufferSizeDetails(sampleRate, maxBlockSize);
+        processor.prepareToPlay(sampleRate, maxBlockSize);
+    }
+
 private:
     juce::AudioProcessor& processor;
     double sampleRate;
     std::vector<int> blockSizes;
     int maxBlockSize = 0;
     size_t nextBlockIndex = 0;
+    juce::int64 samplesRendered = 0;
+    ScriptedPlayHead* playHead = nullptr;
+    std::function<void(juce::int64, int)> beforeBlock;
 };
 
 // ---- Small helpers -------------------------------------------------------------------------------
