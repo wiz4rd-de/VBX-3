@@ -53,6 +53,74 @@ int wheelDirection(const juce::MouseWheelDetails& wheel)
 }
 
 bool isPrimaryButton(const juce::MouseEvent& e) { return e.mods.isLeftButtonDown() && !e.mods.isPopupMenu(); }
+
+/** The colour with `delta` added to each channel: symmetric shades, so a gradient between c+d and c-d
+    shows c in its middle. */
+juce::Colour shade(juce::Colour c, int delta)
+{
+    const auto channel = [delta](juce::uint8 v) { return static_cast<juce::uint8>(juce::jlimit(0, 255, v + delta)); };
+    return juce::Colour::fromRGB(channel(c.getRed()), channel(c.getGreen()), channel(c.getBlue()));
+}
+
+/** A rectangular push-button cap: dark edge, silver face lit from above, darker lower lip. */
+void paintCap(juce::Graphics& g, juce::Rectangle<float> cap, bool held)
+{
+    const auto base = held ? heldColour(colours::keyCap) : colours::keyCap;
+    g.setColour(juce::Colours::black.withAlpha(0.3f));
+    g.fillRoundedRectangle(cap.translated(0.0f, 1.0f), 2.5f);
+    g.setColour(colours::keyCapEdge);
+    g.fillRoundedRectangle(cap, 2.5f);
+    const auto face = cap.reduced(1.2f);
+    g.setGradientFill(juce::ColourGradient::vertical(shade(base, 24), face.getY(), shade(base, -24), face.getBottom()));
+    g.fillRoundedRectangle(face, 1.8f);
+    g.setColour(juce::Colours::white.withAlpha(held ? 0.35f : 0.7f));
+    g.fillRect(face.getX() + 1.5f, face.getY() + 0.6f, face.getWidth() - 3.0f, 1.0f);
+    g.setColour(juce::Colours::black.withAlpha(0.16f));
+    g.fillRect(face.withTop(face.getBottom() - 3.0f).reduced(1.0f, 0.0f));
+}
+
+/** A silver Knob: knurled skirt, domed cap, dark pointer line. Angle in radians clockwise from 12 o'clock. */
+void paintSilverKnob(juce::Graphics& g, juce::Point<float> centre, float radius, float angle)
+{
+    const auto body = juce::Rectangle<float>(2.0f * radius, 2.0f * radius).withCentre(centre);
+    g.setColour(juce::Colours::black.withAlpha(0.28f));
+    g.fillEllipse(body.translated(0.0f, 2.5f).expanded(1.0f));
+
+    // Skirt with ribs.
+    g.setGradientFill(juce::ColourGradient::vertical(colours::knobLight, body.getY(), colours::knobDark, body.getBottom()));
+    g.fillEllipse(body);
+    const int ribs = radius > 30.0f ? 56 : 36;
+    for (int i = 0; i < ribs; ++i)
+    {
+        const float a = 2.0f * pi * static_cast<float>(i) / static_cast<float>(ribs);
+        g.setColour(i % 2 == 0 ? juce::Colours::white.withAlpha(0.45f) : juce::Colours::black.withAlpha(0.3f));
+        g.drawLine({ centre.getPointOnCircumference(radius * 0.8f, a), centre.getPointOnCircumference(radius - 0.5f, a) }, 1.0f);
+    }
+    g.setColour(colours::knobDark.darker(0.4f));
+    g.drawEllipse(body.reduced(0.5f), 1.0f);
+
+    // Domed cap, lit from the upper left.
+    const float capRadius = radius * 0.74f;
+    const auto cap = juce::Rectangle<float>(2.0f * capRadius, 2.0f * capRadius).withCentre(centre);
+    g.setColour(juce::Colours::black.withAlpha(0.25f));
+    g.fillEllipse(cap.translated(0.0f, 1.2f));
+    g.setGradientFill(juce::ColourGradient(colours::knobLight, centre.x - capRadius * 0.4f, centre.y - capRadius * 0.5f,
+                                           colours::knobMid.darker(0.12f), centre.x + capRadius * 0.6f,
+                                           centre.y + capRadius * 0.9f, true));
+    g.fillEllipse(cap);
+    if (radius > 30.0f)
+    {
+        g.setColour(juce::Colours::black.withAlpha(0.12f));
+        g.drawEllipse(cap.reduced(capRadius * 0.3f), 1.0f);
+    }
+    g.setColour(juce::Colours::black.withAlpha(0.35f));
+    g.drawEllipse(cap, 0.8f);
+
+    // Pointer: a dark line from near the centre over the rim.
+    g.setColour(colours::knob);
+    g.drawLine({ centre.getPointOnCircumference(radius * 0.18f, angle), centre.getPointOnCircumference(radius * 0.97f, angle) },
+               radius > 30.0f ? 3.2f : 2.4f);
+}
 } // namespace
 
 void neverTakeFocus(juce::Component& component)
@@ -94,16 +162,26 @@ KeyButton::KeyButton(PanelHost& hostToUse, Control c) : host(hostToUse), control
 
 void KeyButton::paint(juce::Graphics& g)
 {
-    const bool black = isNoteKey(control) && layout::isBlackKey(noteKeyValue(control));
-    auto body = black ? colours::blackKey : colours::whiteKey;
-    if (host.isDrawnHeld(control))
-        body = heldColour(body);
-
     const auto area = getLocalBounds().toFloat();
-    g.setColour(body);
-    g.fillRoundedRectangle(area, 3.0f);
-    g.setColour(colours::legend);
-    g.drawRoundedRectangle(area.reduced(0.5f), 3.0f, 1.0f);
+    const bool note = isNoteKey(control);
+    const bool black = note && layout::isBlackKey(noteKeyValue(control));
+
+    // A Note Key is the lower part of its white or black column; the cap sits on it.
+    if (note)
+    {
+        g.setColour(black ? colours::blackKey : colours::whiteKey);
+        g.fillRect(area);
+    }
+    const auto cap = layout::capBounds(control);
+    paintCap(g, cap, host.isDrawnHeld(control));
+
+    if (control == Control::noteCs || control == Control::noteDs)
+    {
+        g.setColour(colours::bandText);
+        g.setFont(legendFont(9.0f));
+        g.drawText(control == Control::noteCs ? "DEL" : "INS", area.withTop(cap.getBottom() + 2.0f).withHeight(12.0f),
+                   juce::Justification::centred);
+    }
 
     if (host.isDrawnLatched(control))
     {
@@ -162,26 +240,18 @@ void KnobControl::paint(juce::Graphics& g)
     const auto centre = getLocalBounds().toFloat().getCentre();
     const float radius = static_cast<float>(layout::knobDiameter(id)) * 0.5f;
 
-    // 11 tick marks over 300 degrees.
+    // 11 tick marks over 300 degrees; the end ticks a little longer.
     g.setColour(colours::legend);
     for (int i = 0; i <= 10; ++i)
     {
         const float angle = (-150.0f + 30.0f * static_cast<float>(i)) * pi / 180.0f;
+        const bool end = i == 0 || i == 10;
         const auto inner = centre.getPointOnCircumference(radius + 3.0f, angle);
-        const auto outer = centre.getPointOnCircumference(radius + 8.0f, angle);
-        g.drawLine({ inner, outer }, 1.5f);
+        const auto outer = centre.getPointOnCircumference(radius + (end ? 9.0f : 7.0f), angle);
+        g.drawLine({ inner, outer }, end ? 1.8f : 1.3f);
     }
 
-    const auto body = juce::Rectangle<float>(2.0f * radius, 2.0f * radius).withCentre(centre);
-    g.setColour(colours::knob);
-    g.fillEllipse(body);
-    g.setColour(colours::legend);
-    g.drawEllipse(body.reduced(0.5f), 1.0f);
-
-    const float angle = (-150.0f + 300.0f * parameter.getValue()) * pi / 180.0f;
-    g.setColour(juce::Colours::white);
-    g.drawLine({ centre.getPointOnCircumference(radius * 0.3f, angle), centre.getPointOnCircumference(radius * 0.9f, angle) },
-               radius > 30.0f ? 3.5f : 2.5f);
+    paintSilverKnob(g, centre, radius, (-150.0f + 300.0f * parameter.getValue()) * pi / 180.0f);
 }
 
 void KnobControl::setNormalised(float value)
@@ -345,15 +415,38 @@ void RotaryControl::paint(juce::Graphics& g)
         }
     }
 
+    // Selector: a dark recess, a silver disc and a bar-shaped grip that points at the position.
     const auto body = juce::Rectangle<float>(2.0f * radius, 2.0f * radius).withCentre(centre);
     g.setColour(colours::knob);
     g.fillEllipse(body);
-    g.setColour(colours::legend);
-    g.drawEllipse(body.reduced(0.5f), 1.0f);
+    g.setColour(juce::Colours::white.withAlpha(0.5f));
+    g.drawEllipse(body.expanded(0.8f), 1.0f);
+    const auto disc = body.reduced(5.0f);
+    g.setGradientFill(juce::ColourGradient(colours::knobLight, disc.getX(), disc.getY(), colours::knobDark, disc.getRight(),
+                                           disc.getBottom(), false));
+    g.fillEllipse(disc);
 
     const float angle = layout::rotaryAngle(id, position());
-    g.setColour(juce::Colours::white);
-    g.drawLine({ centre.getPointOnCircumference(radius * 0.25f, angle), centre.getPointOnCircumference(radius * 0.92f, angle) },
+    const auto rotation = juce::AffineTransform::rotation(angle, centre.x, centre.y);
+    const float barWidth = radius * 0.62f;
+    const auto bar = juce::Rectangle<float>(barWidth, 2.0f * radius - 8.0f).withCentre(centre);
+    juce::Path grip;
+    grip.addRoundedRectangle(bar, barWidth * 0.3f);
+    grip.applyTransform(rotation);
+    g.setColour(juce::Colours::black.withAlpha(0.4f));
+    g.fillPath(grip, juce::AffineTransform::translation(1.5f, 2.5f));
+    juce::ColourGradient sheen(colours::knobMid, bar.getX(), centre.y, colours::knobMid, bar.getRight(), centre.y, false);
+    sheen.addColour(0.45, colours::knobLight);
+    sheen.addColour(0.55, colours::knobLight);
+    sheen.point1 = sheen.point1.transformedBy(rotation);
+    sheen.point2 = sheen.point2.transformedBy(rotation);
+    g.setGradientFill(sheen);
+    g.fillPath(grip);
+    g.setColour(colours::knobDark);
+    g.strokePath(grip, juce::PathStrokeType(1.0f));
+
+    g.setColour(colours::knob);
+    g.drawLine({ centre.getPointOnCircumference(radius * 0.45f, angle), centre.getPointOnCircumference(radius * 0.86f, angle) },
                3.0f);
 }
 
@@ -446,13 +539,24 @@ void SwitchControl::toggle()
 
 void SwitchControl::paint(juce::Graphics& g)
 {
+    // A slot in the face with a ribbed silver slider.
     const auto area = getLocalBounds().toFloat();
     g.setColour(colours::knob);
     g.fillRoundedRectangle(area, 3.0f);
-    g.setColour(colours::whiteKey);
+    g.setColour(juce::Colours::white.withAlpha(0.6f));
     g.drawRoundedRectangle(area.reduced(0.5f), 3.0f, 1.0f);
-    const auto thumb = area.reduced(2.0f).withWidth(area.getWidth() * 0.5f - 2.0f);
-    g.fillRoundedRectangle(position() == 0 ? thumb : thumb.withX(area.getCentreX()), 2.0f);
+    auto thumb = area.reduced(2.0f).withWidth(area.getWidth() * 0.5f - 2.0f);
+    if (position() != 0)
+        thumb.setX(area.getCentreX());
+    g.setGradientFill(juce::ColourGradient::vertical(colours::knobLight, thumb.getY(), colours::knobMid.darker(0.1f),
+                                                     thumb.getBottom()));
+    g.fillRoundedRectangle(thumb, 2.0f);
+    g.setColour(juce::Colours::black.withAlpha(0.35f));
+    for (int i = -2; i <= 2; ++i)
+    {
+        const float x = thumb.getCentreX() + 3.5f * static_cast<float>(i);
+        g.drawLine(x, thumb.getY() + 3.0f, x, thumb.getBottom() - 3.0f, 1.0f);
+    }
 }
 
 void SwitchControl::mouseDown(const juce::MouseEvent& e)
@@ -483,7 +587,7 @@ NameLabel::NameLabel(PanelHost& hostToUse) : host(hostToUse)
 void NameLabel::paint(juce::Graphics& g)
 {
     g.setColour(colours::legend);
-    g.setFont(legendFont(60.0f));
+    g.setFont(juce::Font(juce::FontOptions(68.0f, juce::Font::bold)).withExtraKerningFactor(0.08f));
     g.drawText("VTB3", getLocalBounds(), juce::Justification::centred);
 }
 

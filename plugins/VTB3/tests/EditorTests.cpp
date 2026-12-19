@@ -129,6 +129,15 @@ juce::Colour pixelAt(const juce::Image& image, PanelEditor& editor, juce::Point<
 }
 
 juce::Point<float> ledCentre(Led led) { return layout::ledBounds(led).toFloat().getCentre(); }
+
+/** Centre of a Key's or Button's cap in base coordinates. */
+juce::Point<float> capCentre(Control control)
+{
+    return layout::capBounds(control).getCentre() + layout::controlBounds(control).getPosition().toFloat();
+}
+
+/** A point of the brushed upper face where no legend or control is drawn. */
+constexpr juce::Point<float> facePoint { 560.0f, 190.0f };
 } // namespace
 
 // ---- AC-R-GEN-1.1 --------------------------------------------------------------------------------
@@ -228,11 +237,12 @@ TEST_CASE("AC-N-7.1 The editor constructs within 500 ms (Release) and paints one
 
         const auto image = paint(*panel);
         CHECK(image.getWidth() == editor->getWidth());
-        CHECK(sameColour(pixelAt(image, *panel, { 600.0f, 345.0f }), colours::panel));     // panel face
-        CHECK(sameColour(pixelAt(image, *panel, { 600.0f, 20.0f }), colours::legend));     // rear strip
+        CHECK(sameColour(pixelAt(image, *panel, facePoint), colours::panel, 10));          // brushed face
+        CHECK(sameColour(pixelAt(image, *panel, { 609.0f, 371.0f }), colours::legend));    // note-name band
         CHECK(sameColour(pixelAt(image, *panel, ledCentre(Led::run)), colours::ledUnlit)); // Stopped
-        CHECK(sameColour(pixelAt(image, *panel, { 294.0f, 540.0f }), colours::whiteKey));  // C key
-        CHECK(sameColour(pixelAt(image, *panel, { 324.0f, 500.0f }), colours::blackKey));  // C# key
+        CHECK(sameColour(pixelAt(image, *panel, { 270.0f, 474.0f }), colours::whiteKey));  // C key
+        CHECK(sameColour(pixelAt(image, *panel, { 307.0f, 410.0f }), colours::blackKey));  // C# key
+        CHECK(sameColour(pixelAt(image, *panel, capCentre(Control::noteC)), colours::keyCap, 3)); // C key cap
         CHECK(processor.getEditorScale() == scale); // opening the editor does not change it
     }
 
@@ -269,7 +279,7 @@ TEST_CASE("AC-N-7.1 The editor constructs within 500 ms (Release) and paints one
         auto* panel = dynamic_cast<PanelEditor*>(editor.get());
         REQUIRE(panel != nullptr);
         const auto image = paint(*panel);
-        CHECK(sameColour(pixelAt(image, *panel, { 600.0f, 345.0f }), colours::panel));
+        CHECK(sameColour(pixelAt(image, *panel, facePoint), colours::panel, 10));
     }
 
     SECTION("an open editor resizes to the scale of a loaded state (R-STATE-2) and keeps it")
@@ -652,7 +662,7 @@ TEST_CASE("VTB3 Panel: latching by Shift-click or secondary click, drawn with th
     const auto bounds = layout::controlBounds(Control::function).toFloat();
     CHECK(sameColour(pixelAt(image, *rig.editor, { bounds.getCentreX(), bounds.getY() + 1.0f }), colours::latchRing, 20));
     // Held: drawn 10 % darker.
-    CHECK(sameColour(pixelAt(image, *rig.editor, bounds.getCentre()), heldColour(colours::whiteKey), 3));
+    CHECK(sameColour(pixelAt(image, *rig.editor, bounds.getCentre()), heldColour(colours::keyCap), 3));
 
     // Any click on a latched control removes the latch on mouse-down and is not a pointer hold.
     rig.mouseDown(function);
@@ -662,7 +672,7 @@ TEST_CASE("VTB3 Panel: latching by Shift-click or secondary click, drawn with th
     c.render(640);
     CHECK_FALSE(heldBySequencer(c, Control::function));
     image = paint(*rig.editor);
-    CHECK(sameColour(pixelAt(image, *rig.editor, bounds.getCentre()), colours::whiteKey, 3));
+    CHECK(sameColour(pixelAt(image, *rig.editor, bounds.getCentre()), colours::keyCap, 3));
 
     // Secondary click latches too; a key holding it keeps it held after the latch goes.
     rig.mouseDown(function, rightClick);
@@ -1035,4 +1045,32 @@ TEST_CASE("VTB3 Panel: flow F-1 through the real editor's Rotary, computer keys 
     CHECK(inOnWindow(c, tickTime(c, runStart, 1, 0), rises[0]));
     CHECK(inOnWindow(c, tickTime(c, runStart, 7, 0), rises[1]));
     CHECK(inOnWindow(c, tickTime(c, runStart, 13, 0), rises[2]));
+}
+
+// ---- Panel picture (not an acceptance test) -------------------------------------------------------
+
+TEST_CASE("Panel screenshot: paints the editor at 100 % and 200 % into PNG files", "[.screenshot]")
+{
+    // Writes panel-100.png and panel-200.png into $VTB3_SCREENSHOT_DIR (default: the working directory),
+    // with the sequencer running so that some LEDs are lit. For looking at the Panel without a host.
+    const auto dirName = juce::SystemStats::getEnvironmentVariable("VTB3_SCREENSHOT_DIR", ".");
+    const juce::File dir = juce::File::getCurrentWorkingDirectory().getChildFile(dirName);
+    dir.createDirectory();
+
+    TestController c;
+    EditorRig rig(c);
+    c.press(Control::runStop, c.now());
+    c.render(static_cast<int>(c.samples(0.3)));
+    rig.editor->timerCallback();
+
+    for (const double scale : { 100.0, 200.0 })
+    {
+        rig.editor->setSize(juce::roundToInt(baseWidth * scale / 100.0), juce::roundToInt(baseHeight * scale / 100.0));
+        const auto image = paint(*rig.editor);
+        const auto file = dir.getChildFile("panel-" + juce::String(juce::roundToInt(scale)) + ".png");
+        file.deleteFile();
+        juce::FileOutputStream out(file);
+        REQUIRE(out.openedOk());
+        CHECK(juce::PNGImageFormat().writeImageToStream(image, out));
+    }
 }

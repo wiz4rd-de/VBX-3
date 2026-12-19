@@ -1,6 +1,6 @@
 #pragma once
 
-// The Panel face at base size (1200 x 584): background, legend bands, legends and LEDs. The editor
+// The Panel face at base size (1200 x 584): brushed face and keypad tray, legend bands, legends and LEDs. The editor
 // scales it with one transform; the interactive components are its children.
 
 #include "../core/Types.h"
@@ -23,8 +23,10 @@ public:
     void mouseDown(const juce::MouseEvent& e) override;
 
 private:
-    void paintRearStrip(juce::Graphics& g) const;
+    void paintFace(juce::Graphics& g) const;
+    void paintRearLegends(juce::Graphics& g) const;
     void paintToneAndMiddleLegends(juce::Graphics& g) const;
+    void paintTray(juce::Graphics& g) const;
     void paintKeyRowLegends(juce::Graphics& g) const;
     void paintLeds(juce::Graphics& g) const;
 

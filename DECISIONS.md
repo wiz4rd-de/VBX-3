@@ -500,3 +500,19 @@ into that one test file (`VTB3_DEMO_WAV_PATH`, the source tree); `VTB3_DEMO_WAV`
 **Why:** KICKOFF step 6 asks for a reproducible listening reference rendered through the harness; a hidden test keeps
 it out of the `unit` label and out of every CTest run.
 **Spec:** 15 (demo content), R-OUT-1, R-CLK-1; KICKOFF "How to work" step 6.
+
+## D-UI-1 Hardware look of the Panel
+**What:** On the owner's request the Panel is restyled after a photo of a real Unit, evoking it without copying
+its artwork: brushed silver face and a darker recessed keypad tray with outlined sub-panels, silver knurled Knobs,
+bar-grip Rotaries, silver push-button caps on white and black key columns, domed LEDs, black legend bands with
+orange Pattern numbers. Layout changes for that look: the six tone Knobs form a compact group (pitch 112 px)
+between two engraved lines; the rear-socket legends (small triangles instead of jack circles), WAVEFORM and
+SYNC IN move into the tone row left of the group, the product name `VTB3` right of it; the middle row gets the
+descriptive legend `Bass Synthesizer` / `Pattern & Track Sequencer` where the name was; the black Note Keys sit
+66 px higher (y 404) with their LEDs on the black column above them, so the white keys' caps stay clear of them.
+Key sizes, the 1200 x 584 face and all behaviour are unchanged. Held means the cap is drawn 10 % darker. No Roland
+logo, model name, "Bass Line" logotype or "Computer Controlled" wording is used. A hidden test
+(`[.screenshot]`) paints the editor into PNG files; `docs/vtb3/panel.png` is its 100 % output.
+**Why:** Owner request ("get that look into the VTB3 without copying it all too close"). Supersedes the flat
+drawing of D-P-9 and the old section 11 wording, which the spec now reflects.
+**Spec:** 5.1, 11, 12, 14 (exact drawing is the implementer's).
