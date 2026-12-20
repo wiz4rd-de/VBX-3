@@ -12,9 +12,9 @@ project(AudioPluginsTemplate
 # never change (see docs/FIXED_DECISIONS.md).
 # =================================================================================================
 set(TEMPLATE_COMPANY_NAME      "Marco Funk")
-set(TEMPLATE_COMPANY_WEBSITE   "https://wiz4rd.de")
+set(TEMPLATE_COMPANY_WEBSITE   "https://github.com/wiz4rd-de/VTB3")
 set(TEMPLATE_BUNDLE_ID_PREFIX  "de.wiz4rd")                   # -> de.wiz4rd.<pluginname> (lower case)
-set(TEMPLATE_LV2_URI_PREFIX    "https://wiz4rd.de/plugins")   # -> .../<pluginname> (lower case)
+set(TEMPLATE_LV2_URI_PREFIX    "https://github.com/wiz4rd-de") # -> .../<pluginname> (lower case); an ID, need not resolve
 # Four characters, at least one upper case (Apple reserves all-lower-case codes).
 # Register yours at https://developer.apple.com/contact/request/audio-unit (free) to avoid clashes.
 set(TEMPLATE_MANUFACTURER_CODE "Wz4d")
