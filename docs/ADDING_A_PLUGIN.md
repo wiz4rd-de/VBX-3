@@ -98,8 +98,16 @@ und spricht nur über Parameter (Attachments) oder lock-freie Queues mit dem Aud
 - Instrument: Stille ohne Noten, Notenstart sample-genau am Timestamp.
 - Effekt: Null-Test bei neutraler Einstellung, Bypass = Eingang (mit Latenz), gemeldete Latenz =
   gemessene Verzögerung.
+- Aliasing (`tmpl_test::measureEffectAliasing` bzw. `measureInstrumentAliasing` aus
+  `tmpl_test/Aliasing.h`): mit der Einstellung, die am stärksten verzerrt (maximaler Drive, kleinster
+  Oversampling-Faktor, hellster Oszillator), bei 44,1 kHz und hohen Frequenzen. Braucht ein Plugin
+  bewusst eine andere Grenze als `tmpl_test::aliasingThresholdDb`, im Test einen eigenen Wert
+  vergleichen und den Grund dazuschreiben.
 
-Der Harness liegt in `tests/harness/include/tmpl_test/OfflineRenderer.h`.
+Der Harness liegt in AudioPluginsCore unter `harness/include/tmpl_test/OfflineRenderer.h`, die
+Aliasing-Messung unter `harness/include/tmpl_test/Aliasing.h` ([Core](https://github.com/wiz4rd-de/AudioPluginsCore)). Eingebunden wird er mit
+`#include <tmpl_test/OfflineRenderer.h>`; nach dem ersten Konfigurieren liegt der Core in
+`.cache/deps/AudioPluginsCore-<tag>/`.
 
 ## Plugin entfernen
 

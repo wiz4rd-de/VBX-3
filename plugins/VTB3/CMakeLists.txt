@@ -132,6 +132,10 @@ if(TEMPLATE_BUILD_TESTS)
     # Hardening: the hidden [.demo] test that writes docs/vtb3/demo.wav (KICKOFF step 6).
     set(VTB3_HARDENING_TESTS
         tests/DemoRenderTests.cpp)
+
+    # The template's aliasing regression check (AudioPluginsCore tmpl_test/Aliasing.h).
+    set(VTB3_ALIASING_TESTS
+        tests/AliasingTests.cpp)
     set_source_files_properties(tests/DemoRenderTests.cpp PROPERTIES
         COMPILE_DEFINITIONS "VTB3_DEMO_WAV_PATH=\"${PROJECT_SOURCE_DIR}/docs/vtb3/demo.wav\"")
 
@@ -141,7 +145,8 @@ if(TEMPLATE_BUILD_TESTS)
         ${VTB3_SEQ_TESTS}
         ${VTB3_VOICE_TESTS}
         ${VTB3_LATER_TESTS}
-        ${VTB3_HARDENING_TESTS})
+        ${VTB3_HARDENING_TESTS}
+        ${VTB3_ALIASING_TESTS})
 
     # AC-N-2.1: wall-clock test, hidden from the `unit` discovery by its [.perf] tag, Release only,
     # never with sanitizers.

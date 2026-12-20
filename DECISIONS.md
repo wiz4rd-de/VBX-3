@@ -516,3 +516,15 @@ logo, model name, "Bass Line" logotype or "Computer Controlled" wording is used.
 **Why:** Owner request ("get that look into the VTB3 without copying it all too close"). Supersedes the flat
 drawing of D-P-9 and the old section 11 wording, which the spec now reflects.
 **Spec:** 5.1, 11, 12, 14 (exact drawing is the implementer's).
+
+## D-ALIAS-1 Template aliasing check with VTB3's own limit
+**What:** `tests/AliasingTests.cpp` runs the template's aliasing check (AudioPluginsCore `tmpl_test/Aliasing.h`) through
+the processor: notes 52, 64 and 76, Saw and Square, `cutoff` 1, `envmod` 0, `resonance` 0, at 44.1 and 48 kHz, the
+envelopes frozen 50 ms after the note-on (Hook H4, as in AC-N-4.1). The check sums all non-harmonic power relative to
+the fundamental. Measured: -67.2 dB (Square, note 76, 44.1 kHz, worst) to -82.6 dB; the spurs move with the sample
+rate, so they are aliases. The limit is -65 dB instead of the template default of -90 dB.
+**Why:** The template default is stricter than the spec: N-4 asks for -60 dB on the strongest single spur, which
+VTB3 meets (AC-N-4.1: -80.7 dB). Reaching -90 dB total would need further anti-aliasing work in the Voice (higher
+oversampling or a band-limited shaper step, A.12) and would change the sound path. -65 dB is the widest limit that
+still detects a regression: a naive oscillator or a lost polyBLEP lands at about -10 to -50 dB.
+**Spec:** N-4, A.12; template README "Tests" (aliasing threshold).
