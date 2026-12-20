@@ -12,7 +12,7 @@ project(AudioPluginsTemplate
 # never change (see docs/FIXED_DECISIONS.md).
 # =================================================================================================
 set(TEMPLATE_COMPANY_NAME      "Marco Funk")
-set(TEMPLATE_COMPANY_WEBSITE   "https://github.com/wiz4rd-de")
+set(TEMPLATE_COMPANY_WEBSITE   "https://github.com/wiz4rd-de/VBX-3")
 set(TEMPLATE_BUNDLE_ID_PREFIX  "io.github.wiz4rd-de")         # -> io.github.wiz4rd-de.<pluginname> (lower case)
 set(TEMPLATE_LV2_URI_PREFIX    "https://github.com/wiz4rd-de") # -> .../<pluginname> (lower case); an ID, need not resolve
 # Four characters, at least one upper case (Apple reserves all-lower-case codes).
