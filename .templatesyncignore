@@ -16,4 +16,4 @@ docs/reference/**
 # Vendor settings and the plugin list live here; template changes to it arrive as a normal diff
 # only if you remove this line.
 CMakeLists.txt
-docs/vtb3/**
+docs/vbx3/**

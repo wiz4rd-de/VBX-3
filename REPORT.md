@@ -1,15 +1,15 @@
-# VTB3 implementation report
+# VBX-3 implementation report
 
-Final report of the VTB3 build (KICKOFF "Final report"). Specification: [`docs/vtb3/SPEC.md`](docs/vtb3/SPEC.md);
+Final report of the VBX-3 build (KICKOFF "Final report"). Specification: [`docs/vbx3/SPEC.md`](docs/vbx3/SPEC.md);
 plan and AC-to-test table: [`PLAN.md`](PLAN.md); decisions: [`DECISIONS.md`](DECISIONS.md); Voice measurements:
-[`docs/vtb3/voice-measurements.md`](docs/vtb3/voice-measurements.md).
+[`docs/vbx3/voice-measurements.md`](docs/vbx3/voice-measurements.md).
 
-The work is on branch `claude/project-thread-hgqux4` (not `vtb3` as KICKOFF says) and targets `develop`, per
+The work is on branch `claude/project-thread-hgqux4` (not `vbx3` as KICKOFF says) and targets `develop`, per
 DECISIONS D-1. It is merged into `develop` through a pull request; `main` is updated only when the owner says so.
 
 ## 1. What was built
 
-`plugins/VTB3/`, created with `scripts/new-plugin.sh VTB3 Vtb3 instrument`: an instrument plugin (VST3, LV2,
+`plugins/VBX3/`, created with `scripts/new-plugin.sh VBX3 Vbx3 instrument`: an instrument plugin (VST3, LV2,
 Standalone on Linux; AU on macOS by the template) with
 
 - **Voice** (`source/dsp/`): the normative circuit model of Appendix A, component by component: DAC, slide
@@ -27,16 +27,16 @@ Standalone on Linux; AU on macOS by the template) with
   section 15.
 - **Engine and processor** (`source/engine/`, `source/state/`, `PluginProcessor`): per-sample driver of sequencer
   and Voice, R-GEN-2 event ordering, lock-free Panel event queue, image mailbox and snapshot (N-14), state
-  format with the `VTB3Memory` child (R-STATE-1/2), the 12 parameters of 4.5 with their value texts, main bus
+  format with the `VBX3Memory` child (R-STATE-1/2), the 12 parameters of 4.5 with their value texts, main bus
   plus optional CV/Gate bus, bypass (R-OUT-4), sub-blocks for host blocks above 8192 samples (N-1).
 - **Panel editor** (`source/editor/`): the 1200 x 584 face of 5.1 and 11, scalable 50..200 %, pointer,
   latch and computer-key holds (5.2), accessibility names and actions, context menu with Reset Memory and
   About overlays (5.3), 40 Hz refresh that repaints only changed regions (N-7).
-- **Tests** (`plugins/VTB3/tests/`): every one of the 196 acceptance criteria of section 13 has a passing
+- **Tests** (`plugins/VBX3/tests/`): every one of the 196 acceptance criteria of section 13 has a passing
   automated test carrying its ID (table in PLAN.md section 4). Test interface of N-8 and N-13: Probes, Hooks
   H1..H4, the UI-independent `TestController`, editor tests without a display, measurement helpers of B.2
   (tested against known signals), and a scripted host play-head added to the harness `OfflineRenderer`.
-- **Listening reference**: [`docs/vtb3/demo.wav`](docs/vtb3/demo.wav), see section 4.
+- **Listening reference**: [`docs/vbx3/demo.wav`](docs/vbx3/demo.wav), see section 4.
 
 ## 2. How to build, test and run
 
@@ -45,18 +45,18 @@ Linux (Ubuntu 24.04; `scripts/install-deps.sh` once, or `scripts/docker-build.sh
 ```bash
 cmake --workflow --preset linux-release                  # configure, build, unit tests, pluginval
 ctest --preset linux-release -L unit                     # unit tests
-ctest --preset linux-release -L unit -R '^VTB3Tests: '   # VTB3 unit tests only
+ctest --preset linux-release -L unit -R '^VBX3Tests: '   # VBX3 unit tests only
 ctest --preset linux-release -L pluginval                # pluginval, strictness 10 (VST3, LV2)
 ctest --preset linux-release -C Release -L perf          # AC-N-2.1 speed test (Release only)
 cmake --preset linux-asan && cmake --build --preset linux-asan && ctest --preset linux-asan -L unit
-build/linux-release/plugins/VTB3/VTB3Tests "[.demo]"     # re-render docs/vtb3/demo.wav
-VTB3_VOICE_REPORT=1 build/linux-release/plugins/VTB3/VTB3Tests "[voice]"   # print the Voice measurements
-build/linux-release/plugins/VTB3/VTB3Tests "[.calibrate]"                  # re-solve TM3 and G_RES
+build/linux-release/plugins/VBX3/VBX3Tests "[.demo]"     # re-render docs/vbx3/demo.wav
+VBX3_VOICE_REPORT=1 build/linux-release/plugins/VBX3/VBX3Tests "[voice]"   # print the Voice measurements
+build/linux-release/plugins/VBX3/VBX3Tests "[.calibrate]"                  # re-solve TM3 and G_RES
 ```
 
-Run: Standalone `build/linux-release/plugins/VTB3/VTB3_artefacts/Release/Standalone/VTB3`; plugins
-`.../Release/VST3/VTB3.vst3` and `.../Release/LV2/VTB3.lv2` (macOS also `.../AU/`, Standalone `VTB3.app`;
-Windows `...\Standalone\VTB3.exe`). The README's VTB3 section lists the parameters and the computer-key map.
+Run: Standalone `build/linux-release/plugins/VBX3/VBX3_artefacts/Release/Standalone/VBX3`; plugins
+`.../Release/VST3/VBX3.vst3` and `.../Release/LV2/VBX3.lv2` (macOS also `.../AU/`, Standalone `VBX3.app`;
+Windows `...\Standalone\VBX3.exe`). The README's VBX-3 section lists the parameters and the computer-key map.
 
 ## 3. Test results
 
@@ -70,9 +70,9 @@ does): configure, build and test all passed, **318 of 318 tests (100 %)**, test 
 
 | CTest label | Tests | Passed | Contents |
 |---|---|---|---|
-| `unit` | 311 | 311 (100 %) | `VTB3Tests` 278, `ExampleSynthTests` 11, `ExampleGainTests` 12, `TemplateSharedTests` 10 |
-| `pluginval` | 7 | 7 (100 %) | pluginval strictness 10: VTB3 VST3 (13.5 s), VTB3 LV2 (13.1 s), ExampleSynth VST3 and LV2, ExampleGain VST3 and LV2; `VTB3: AC-N-5.1 ...` (fixture entry, D-M-9) |
-| `perf` | 1 | 1 (100 %) | `VTB3Tests: AC-N-2.1 perf`, run with `ctest --preset linux-release -C Release -L perf` (not part of the workflow, by design: D-11) |
+| `unit` | 311 | 311 (100 %) | `VBX3Tests` 278, `ExampleSynthTests` 11, `ExampleGainTests` 12, `TemplateSharedTests` 10 |
+| `pluginval` | 7 | 7 (100 %) | pluginval strictness 10: VBX-3 VST3 (13.5 s), VBX-3 LV2 (13.1 s), ExampleSynth VST3 and LV2, ExampleGain VST3 and LV2; `VBX3: AC-N-5.1 ...` (fixture entry, D-M-9) |
+| `perf` | 1 | 1 (100 %) | `VBX3Tests: AC-N-2.1 perf`, run with `ctest --preset linux-release -C Release -L perf` (not part of the workflow, by design: D-11) |
 
 pluginval per format: **VST3 passed, LV2 passed** (strictness 10, under `xvfb-run`). AU (`scripts/validate-au-macos.sh`)
 and the macOS/Windows presets could not be run: no macOS or Windows machine in this environment.
@@ -81,7 +81,7 @@ and the macOS/Windows presets could not be run: no macOS or Windows machine in t
 
 `cmake --preset linux-asan && cmake --build --preset linux-asan && ctest --preset linux-asan -L unit`
 (AddressSanitizer + UBSan, Debug at the default `-O0`, `detect_leaks=1`, `halt_on_error=1`): **311 of 311 unit
-tests passed (100 %), no sanitizer finding** (`VTB3Tests` 278, `ExampleSynthTests` 11, `ExampleGainTests` 12,
+tests passed (100 %), no sanitizer finding** (`VBX3Tests` 278, `ExampleSynthTests` 11, `ExampleGainTests` 12,
 `TemplateSharedTests` 10; 274 s wall-clock with 4 parallel jobs, longest test 48 s). Nothing needed fixing, and the
 `-O1` latitude of spec section 14 was not needed. The hidden demo render also runs clean under the sanitizers and
 writes a file byte-identical to the Release one.
@@ -106,15 +106,15 @@ the GitHub-hosted runner that N-2 names.
 
 ### 3.4 Standalone
 
-`xvfb-run -a timeout 10 build/linux-release/plugins/VTB3/VTB3_artefacts/Release/Standalone/VTB3; echo $?`
+`xvfb-run -a timeout 10 build/linux-release/plugins/VBX3/VBX3_artefacts/Release/Standalone/VBX3; echo $?`
 prints **124**: the Standalone was still running when the timeout ended it (only the expected ALSA message that
-no sound or MIDI device exists). The editor test `VTB3 Panel: with a Fresh instance (sync Internal), RUN/STOP
+no sound or MIDI device exists). The editor test `VBX3 Panel: with a Fresh instance (sync Internal), RUN/STOP
 on the real editor plays the demo content` shows that RUN/STOP on the Panel plays the demo content.
 
 ## 4. Demo render
 
-`docs/vtb3/demo.wav` is written by the hidden test `VTB3: render the demo content to docs/vtb3/demo.wav`
-(`plugins/VTB3/tests/DemoRenderTests.cpp`, tag `[.demo]`, run with `VTB3Tests "[.demo]"`): a fresh instance
+`docs/vbx3/demo.wav` is written by the hidden test `VBX3: render the demo content to docs/vbx3/demo.wav`
+(`plugins/VBX3/tests/DemoRenderTests.cpp`, tag `[.demo]`, run with `VBX3Tests "[.demo]"`): a fresh instance
 (all defaults, sync Internal, tempo 120, CV/Gate bus disabled), RUN/STOP pressed on sample 0, the demo Pattern
 I-A-1 Running in Pattern Play for 8 bars: 16 s plus the 10 ms start delay = 768480 samples, 48 kHz,
 16-bit stereo, written with `juce::WavAudioFormat` and read back by the test. The samples are the main output
@@ -124,8 +124,8 @@ every bar sounding, both channels identical, no sample beyond +-1. Re-rendering 
 ## 5. Calibration targets (Appendix B) and Voice criteria
 
 Measured with the Release build; re-run for this report with
-`VTB3_VOICE_REPORT=1 build/linux-release/plugins/VTB3/VTB3Tests "[voice]"` (66 test cases, 1092 assertions, all
-passed; values identical to `docs/vtb3/voice-measurements.md`, which has the full per-rate table). No criterion
+`VBX3_VOICE_REPORT=1 build/linux-release/plugins/VBX3/VBX3Tests "[voice]"` (66 test cases, 1092 assertions, all
+passed; values identical to `docs/vbx3/voice-measurements.md`, which has the full per-rate table). No criterion
 was set to a measured value; all pass as written.
 
 ### 5.1 B.1 virtual trimmers
@@ -205,11 +205,11 @@ All 61 entries, summarised; the full text (what, why, spec section) is in `DECIS
 
 | ID | Summary |
 |---|---|
-| D-1 | Branch `claude/project-thread-hgqux4` instead of `vtb3`; pull requests target `develop` |
+| D-1 | Branch `claude/project-thread-hgqux4` instead of `vbx3`; pull requests target `develop` |
 | D-2 | Generic editor until the Panel slice; editor scale held by the processor (superseded by D-P-1) |
-| D-3 | Rejected states: unparseable, foreign root, version above 1, invalid `VTB3Memory`; without `VTB3Memory` parameters only |
-| D-4 | Own state writer (template layout plus `VTB3Memory`), template helper unchanged |
-| D-5 | `VTB3Memory` encoding: base64 per Pattern and Track, Panel state, editor scale; strict decoding |
+| D-3 | Rejected states: unparseable, foreign root, version above 1, invalid `VBX3Memory`; without `VBX3Memory` parameters only |
+| D-4 | Own state writer (template layout plus `VBX3Memory`), template helper unchanged |
+| D-5 | `VBX3Memory` encoding: base64 per Pattern and Track, Panel state, editor scale; strict decoding |
 | D-6 | Image mailbox keeps only the newest image; access images never downgrade a load or reset |
 | D-7 | Events older than a pending image apply before it at sample 0; newer ones at their offsets |
 | D-8 | Event queue: 256 slots plus room for releases; releases of queued presses are never dropped |
@@ -271,7 +271,7 @@ All 61 entries, summarised; the full text (what, why, spec section) is in `DECIS
 ## 7. Known gaps
 
 - **Listening tests and hand checks in a host were not possible in this environment** (no audio device, no
-  display, no DAW). `docs/vtb3/demo.wav` is provided as the listening reference. The Standalone was checked only
+  display, no DAW). `docs/vbx3/demo.wav` is provided as the listening reference. The Standalone was checked only
   automatically (section 3.4); the editor only through the editor tests without a display.
 - Only Linux was built and tested. AU (`scripts/validate-au-macos.sh`), the macOS universal build and Windows
   could not be built or validated here. CLAP is untested (as N-6 allows).

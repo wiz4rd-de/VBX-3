@@ -11,13 +11,13 @@ project(AudioPluginsTemplate
 # Hosts store these values in projects and presets. After the first public release they must
 # never change (see docs/FIXED_DECISIONS.md).
 # =================================================================================================
-set(TEMPLATE_COMPANY_NAME      "Example Audio")
-set(TEMPLATE_COMPANY_WEBSITE   "https://example.com")
-set(TEMPLATE_BUNDLE_ID_PREFIX  "com.example")                 # -> com.example.<PluginName>
-set(TEMPLATE_LV2_URI_PREFIX    "https://example.com/plugins") # -> .../<PluginName>
+set(TEMPLATE_COMPANY_NAME      "Marco Funk")
+set(TEMPLATE_COMPANY_WEBSITE   "https://github.com/wiz4rd-de/VBX-3")
+set(TEMPLATE_BUNDLE_ID_PREFIX  "io.github.wiz4rd-de")         # -> io.github.wiz4rd-de.<pluginname> (lower case)
+set(TEMPLATE_LV2_URI_PREFIX    "https://github.com/wiz4rd-de") # -> .../<pluginname> (lower case); an ID, need not resolve
 # Four characters, at least one upper case (Apple reserves all-lower-case codes).
 # Register yours at https://developer.apple.com/contact/request/audio-unit (free) to avoid clashes.
-set(TEMPLATE_MANUFACTURER_CODE "Xmpl")
+set(TEMPLATE_MANUFACTURER_CODE "Wz4d")
 
 set(_template_placeholder_manufacturer_code "Xmpl")
 if(TEMPLATE_MANUFACTURER_CODE STREQUAL _template_placeholder_manufacturer_code
@@ -44,6 +44,7 @@ endif()
 include(cmake/Versions.cmake)
 include(cmake/FetchCore.cmake)
 include("${TEMPLATE_CORE_DIR}/cmake/TemplateCore.cmake")
+include(cmake/PluginIds.cmake)          # lower-case bundle ID, CLAP ID and LV2 URI (D-R-1)
 
 # =================================================================================================
 # Code

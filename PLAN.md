@@ -1,6 +1,6 @@
-# VTB3 implementation plan
+# VBX-3 implementation plan
 
-Normative source: `docs/vtb3/SPEC.md`. Decisions: `DECISIONS.md`. This file is the task list and the
+Normative source: `docs/vbx3/SPEC.md`. Decisions: `DECISIONS.md`. This file is the task list and the
 architecture contract for parallel work. Status: all 12 slices done (all 196 ACs have passing tests); results in
 `REPORT.md`.
 
@@ -25,7 +25,7 @@ Order of KICKOFF step 1. "Owner" names the work stream that does it (see 3).
 
 ## 2. Architecture
 
-All product code is in `plugins/VTB3/source/`. DSP (`dsp/`) and sequencer (`seq/`) code is plain C++20
+All product code is in `plugins/VBX3/source/`. DSP (`dsp/`) and sequencer (`seq/`) code is plain C++20
 (no JUCE at all), so both can be unit tested directly. Only the engine (MIDI buffer), the state codec
 and the processor use JUCE; only the editor uses JUCE GUI.
 
@@ -84,7 +84,7 @@ public:
 ```
 
 - The Voice agent may add any files under `source/dsp/` (oversampling, ladder solver, envelopes, trimmer
-  constants) and lists them in `VTB3_DSP_SOURCES`. `prepare` may allocate; `process` must not.
+  constants) and lists them in `VBX3_DSP_SOURCES`. `prepare` may allocate; `process` must not.
 - R-PAR-1 smoothing lives in the Voice: `setParameters` gives the new targets at sample 0 of a block.
 - Probes are written only when `probes != nullptr` (values in V and A). Hooks are applied only when
   `hooks != nullptr`.
@@ -115,7 +115,7 @@ public:
 - Internal structure is the Seq agent's choice (suggested: `seq/Clock` for R-CLK-1..4 including the
   host Tick grid, `seq/EdgeScheduler` for Service Tick edges and R-SEQ-14 discards, `seq/PanelRules`,
   `seq/Playback`, `seq/TrackRules`, `seq/Leds`, `seq/MidiInput`), all under `source/seq/` and listed in
-  `VTB3_SEQ_SOURCES`.
+  `VBX3_SEQ_SOURCES`.
 - Mutate Memory/Panel state only through `editMemory()` / `editPanel()` (they bump the revision used
   by the snapshot copy).
 - The playing flag of the previous processed block (R-CLK-2) survives `prepare`.
@@ -133,7 +133,7 @@ public:
    GATE / 12), `Instrumentation::recordSample(ProbeFrame)`.
 
 The processor reads parameters and the play-head (R-CLK-3 availability rule in
-`VTB3AudioProcessor::readTransport`), drains the queues, calls the engine, publishes the snapshot and
+`VBX3AudioProcessor::readTransport`), drains the queues, calls the engine, publishes the snapshot and
 silences the outputs for `processBlockBypassed` (R-OUT-4). There are no block-sized buffers; a host
 block longer than 8192 samples runs as consecutive sub-blocks of at most 8192 samples, each later one
 starting with `seq.beginBlock(...)` at the advanced transport position (N-1, DECISIONS D-9).
@@ -152,7 +152,7 @@ The audio thread never takes `nonAudioMutex`. Events and images share one sequen
 
 ### 2e. Probes (N-8) and Hooks H1..H4 (N-13)
 
-`Instrumentation` (core/Instrumentation.h) is installed with `VTB3AudioProcessor::setInstrumentation()`
+`Instrumentation` (core/Instrumentation.h) is installed with `VBX3AudioProcessor::setInstrumentation()`
 or `TestController::setInstrumentation()`. When null (always, in the plugin binaries) the engine pays
 one pointer test per sample. Per-sample Probes come as `ProbeFrame {sampleTime, seq, voice, mainOut,
 cvBus, gateBus}`; per-block Probes as `Snapshot::state` (`SequencerState`) and `Snapshot::leds`.
@@ -176,10 +176,10 @@ Also `confirmMemoryReset`, `setEditorScale`, `reprepare`, `playHead()` (scripted
 
 ### 2g. State (R-STATE)
 
-`state/StateCodec`: root = `apvts.copyState()` + `stateVersion=1` + child `VTB3Memory` with attributes
+`state/StateCodec`: root = `apvts.copyState()` + `stateVersion=1` + child `VBX3Memory` with attributes
 `format`, `p00..p63` (34 bytes each, base64), `t1..t7` (196 bytes), `panel` (6 bytes), `editorScale`.
-Load: unparseable, foreign root, version > 1, or any invalid/incomplete `VTB3Memory` changes nothing;
-without `VTB3Memory` only parameters load; otherwise parameters go to the APVTS and Memory goes as a
+Load: unparseable, foreign root, version > 1, or any invalid/incomplete `VBX3Memory` changes nothing;
+without `VBX3Memory` only parameters load; otherwise parameters go to the APVTS and Memory goes as a
 `stateLoad` image. The editor scale is held by the processor (atomic), not by the audio thread.
 
 ### 2h. Panel editor (slice 11)
@@ -200,8 +200,8 @@ item 10): `setKeyStateQuery`, `setModifierQuery`, `setFocusHandlers`, `setRepain
 
 | Stream | Source files | Test files | Shared edit points |
 |---|---|---|---|
-| Voice | `source/dsp/**` | `tests/Voice*Tests.cpp` | `VTB3_DSP_SOURCES` in `plugins/VTB3/CMakeLists.txt` (own block) |
-| Seq | `source/seq/**` | `tests/Seq*Tests.cpp`, `tests/EdgeCaseTests.cpp` | `VTB3_SEQ_SOURCES` (own block) |
+| Voice | `source/dsp/**` | `tests/Voice*Tests.cpp` | `VBX3_DSP_SOURCES` in `plugins/VBX3/CMakeLists.txt` (own block) |
+| Seq | `source/seq/**` | `tests/Seq*Tests.cpp`, `tests/EdgeCaseTests.cpp` | `VBX3_SEQ_SOURCES` (own block) |
 | Core / MIDI-IO / Panel / Flows | `source/engine`, `state`, `core`, `editor`, processor | the rest | `core/*Interface.h` (change only by agreement) |
 
 Both streams only append to their own CMake list; test files already exist and are registered.
@@ -211,7 +211,7 @@ Both streams only append to their own CMake list; test files already exist and a
 The planned name's AC ID prefix is binding; the text after it may be shortened. Status: done = a
 passing test exists that covers the whole criterion.
 
-| AC | Test file (`plugins/VTB3/tests/`) | Planned test name | Owner | Status |
+| AC | Test file (`plugins/VBX3/tests/`) | Planned test name | Owner | Status |
 |---|---|---|---|---|
 | AC-R-GEN-1.1 | EditorTests.cpp | `AC-R-GEN-1.1 Given the real editor (N-13 item 10) and the plugin rendering blocks of 64, ...` | Panel | done |
 | AC-R-GEN-2.1 | SeqGestureTests.cpp | `AC-R-GEN-2.1 Given Pattern Write, Stopped, when FUNCTION and K9 are pressed on the same ...` | Seq | done |
@@ -343,14 +343,14 @@ passing test exists that covers the whole criterion.
 | AC-R-MIDI-6.1 | MidiTests.cpp | `AC-R-MIDI-6.1 Given two held MIDI notes, when CC 123 arrives, then the gate goes off on that ...` | MIDI/IO | done |
 | AC-R-OUT-1.1 | MidiTests.cpp | `AC-R-OUT-1.1 Given a stereo main bus, then both channels are identical sample for sample; ...` | MIDI/IO | done |
 | AC-R-OUT-2.1 | MidiTests.cpp | `AC-R-OUT-2.1 Given the CV/Gate bus enabled and C held in Pitch Submode, then channel 1 is ...` | MIDI/IO | done |
-| AC-R-OUT-3.1 | VTB3Tests.cpp | `AC-R-OUT-3.1 The reported latency is 0 at 44.1, 48 and 96 kHz.` | Core | done |
+| AC-R-OUT-3.1 | VBX3Tests.cpp | `AC-R-OUT-3.1 The reported latency is 0 at 44.1, 48 and 96 kHz.` | Core | done |
 | AC-R-OUT-4.1 | MidiTests.cpp | `AC-R-OUT-4.1 Given sync Host and Running on a playing transport, when 1 s is rendered ...` | MIDI/IO | done |
 | AC-R-PAR-1.1 | VoiceOutputTests.cpp | `AC-R-PAR-1.1 Given a held C Note with Hook H4 applied 100 ms after the trigger, when volume ...` | Voice | done |
-| AC-R-PAR-1.2 | VTB3Tests.cpp | `AC-R-PAR-1.2 The parameter list has exactly the 12 IDs of 4.5 in that order with those ...` | Core | done |
+| AC-R-PAR-1.2 | VBX3Tests.cpp | `AC-R-PAR-1.2 The parameter list has exactly the 12 IDs of 4.5 in that order with those ...` | Core | done |
 | AC-R-PAR-1.3 | VoiceOutputTests.cpp | `AC-R-PAR-1.3 Given a held C Note, when waveform changes from Saw to Square at a block ...` | Voice | done |
 | AC-R-STATE-1.1 | StateTests.cpp | `AC-R-STATE-1.1 Given an instance with edited Patterns in two Groups, an edited Track, D.C. ...` | Core | done |
 | AC-R-STATE-2.1 | StateTests.cpp | `AC-R-STATE-2.1 Given (a) Running in Pattern Play with RUN/STOP latched, and separately (b) ...` | Core + Seq | done |
-| AC-R-STATE-2.2 | StateTests.cpp | `AC-R-STATE-2.2 Given edited Memory, when a VTB3 state of version 1 is loaded whose VTB3Memory ...` | Core | done |
+| AC-R-STATE-2.2 | StateTests.cpp | `AC-R-STATE-2.2 Given edited Memory, when a VBX3 state of version 1 is loaded whose VBX3Memory ...` | Core | done |
 | AC-R-V-1.1 | VoicePitchTests.cpp | `AC-R-V-1.1 Given tuning 0 and Notes at CV 1.000, 2.000, 2.750, 4.000, 5.000 V, then the ...` | Voice | done |
 | AC-R-V-2.1 | VoicePitchTests.cpp | `AC-R-V-2.1 Given a slide start from 2.000 V to 3.000 V, then CV is 2.631 V 22.0 ms after ...` | Voice | done |
 | AC-R-V-3.1 | VoicePitchTests.cpp | `AC-R-V-3.1 Given Saw at CV 2.750 V, then the SAW Probe has maximum 10.85 V and minimum ...` | Voice | done |
@@ -376,7 +376,7 @@ passing test exists that covers the whole criterion.
 | AC-N-2.1 | NonFunctionalTests.cpp | `AC-N-2.1 The two renders of N-2 each finish within 2.0 s. The test is a hidden Catch2 ...` | Core | done |
 | AC-N-3.1 | NonFunctionalTests.cpp | `AC-N-3.1 During the first render of N-2, no heap allocation happens inside processBlock ...` | Core | done |
 | AC-N-4.1 | VoiceOutputTests.cpp | `AC-N-4.1 Given Square, cutoff 1, envmod 1, resonance 0 at 44.1 kHz and a Note at CV ...` | Voice | done |
-| AC-N-5.1 | CTest `pluginval: VTB3 VST3/LV2` + `VTB3: AC-N-5.1 ...` (fixture entry, DECISIONS D-M-9) | `VTB3: AC-N-5.1 the template's pluginval tests pass for VTB3` | Hardening | done |
+| AC-N-5.1 | CTest `pluginval: VBX3 VST3/LV2` + `VBX3: AC-N-5.1 ...` (fixture entry, DECISIONS D-M-9) | `VBX3: AC-N-5.1 the template's pluginval tests pass for VBX3` | Hardening | done |
 | AC-N-7.1 | EditorTests.cpp | `AC-N-7.1 The editor constructs within 500 ms (Release) and paints one frame into an ...` | Panel | done |
 | AC-N-7.2 | EditorTests.cpp | `AC-N-7.2 The editor's refresh timer interval is between 16.7 ms and 33 ms; after an LED ...` | Panel | done |
 | AC-N-7.3 | EditorTests.cpp | `AC-N-7.3 Given the editor without a display and its key-state query reporting the key ...` | Panel | done |
