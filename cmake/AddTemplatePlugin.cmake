@@ -82,6 +82,9 @@ function(add_template_plugin target)
         list(APPEND formats LV2)
     endif()
 
+    # Bundle ID, CLAP ID and LV2 URI use the lower-case target name (reverse-DNS convention).
+    string(TOLOWER "${target}" id_name)
+
     juce_add_plugin(${target}
         PRODUCT_NAME                "${target}"            # file name of the binaries
         PLUGIN_NAME                 "${ARG_PRODUCT_NAME}"  # name shown in hosts
@@ -89,7 +92,7 @@ function(add_template_plugin target)
         VERSION                     "${ARG_VERSION}"
         COMPANY_NAME                "${TEMPLATE_COMPANY_NAME}"
         COMPANY_WEBSITE             "${TEMPLATE_COMPANY_WEBSITE}"
-        BUNDLE_ID                   "${TEMPLATE_BUNDLE_ID_PREFIX}.${target}"
+        BUNDLE_ID                   "${TEMPLATE_BUNDLE_ID_PREFIX}.${id_name}"
         PLUGIN_MANUFACTURER_CODE    "${TEMPLATE_MANUFACTURER_CODE}"
         PLUGIN_CODE                 "${ARG_PLUGIN_CODE}"
         FORMATS                     ${formats}
@@ -99,7 +102,7 @@ function(add_template_plugin target)
         IS_MIDI_EFFECT              ${is_midi_effect}
         AU_MAIN_TYPE                ${au_type}
         VST3_CATEGORIES             ${vst3_categories}
-        LV2URI                      "${TEMPLATE_LV2_URI_PREFIX}/${target}"
+        LV2URI                      "${TEMPLATE_LV2_URI_PREFIX}/${id_name}"
         LV2_SHARED_LIBRARY_NAME     "${target}"
         MICROPHONE_PERMISSION_ENABLED TRUE   # standalone effects need audio input on macOS
         EDITOR_WANTS_KEYBOARD_FOCUS FALSE
@@ -126,7 +129,7 @@ function(add_template_plugin target)
 
     if(TEMPLATE_ENABLE_CLAP)
         clap_juce_extensions_plugin(TARGET ${target}
-            CLAP_ID "${TEMPLATE_BUNDLE_ID_PREFIX}.${target}"
+            CLAP_ID "${TEMPLATE_BUNDLE_ID_PREFIX}.${id_name}"
             CLAP_FEATURES ${clap_features})
     endif()
 
