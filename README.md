@@ -12,22 +12,24 @@ Docker-Umgebung, CI, Tests und zwei bewusst minimale Beispiel-Plugins, aber **ke
 Formate: **VST3** und **Standalone** überall, **AU** auf macOS, **LV2** auf Linux,
 **CLAP** optional (`-DTEMPLATE_ENABLE_CLAP=ON`, über clap-juce-extensions).
 
-## VTB3 (plugin in this repository)
+## VBX-3 (plugin in this repository)
 
-VTB3 (`plugins/VTB3/`) is a virtual bass line synthesizer with a built-in step sequencer: a
+VBX-3 (`plugins/VBX3/`) is a virtual bass line synthesizer with a built-in step sequencer: a
 component-level circuit model of a classic monophonic analog bass line instrument (VCO with saw and
 square shaper, diode ladder filter, envelope, accent and slide circuits, VCA) driven by an emulation of
 its 4-bit sequencer CPU (64 Patterns, 7 Tracks, pattern and tap writing, live pattern play, track
 play). It is an instrument (MIDI in, audio out) in the formats VST3, Standalone, LV2 (Linux) and AU
 (macOS). Notes can also be played from MIDI; the sequencer runs from its own clock or follows the
-host transport. The specification is [`docs/vtb3/SPEC.md`](docs/vtb3/SPEC.md); the implementation
+host transport. The specification is [`docs/vbx3/SPEC.md`](docs/vbx3/SPEC.md); the implementation
 report is [`REPORT.md`](REPORT.md), decisions are in [`DECISIONS.md`](DECISIONS.md).
-A listening reference (8 bars of the demo Pattern) is [`docs/vtb3/demo.wav`](docs/vtb3/demo.wav).
+A listening reference (8 bars of the demo Pattern) is [`docs/vbx3/demo.wav`](docs/vbx3/demo.wav).
+VBX-3 is MIT licensed (see [`LICENSE`](LICENSE) and the section *Lizenz* below for the JUCE terms
+that apply to distributed binaries).
 
-![The VTB3 Panel](docs/vtb3/panel.png)
+![The VBX-3 Panel](docs/vbx3/panel.png)
 
-The Panel picture is rendered by `build/linux-release/plugins/VTB3/VTB3Tests "[.screenshot]"` (writes
-`panel-100.png` and `panel-200.png` into `$VTB3_SCREENSHOT_DIR`, default the working directory).
+The Panel picture is rendered by `build/linux-release/plugins/VBX3/VBX3Tests "[.screenshot]"` (writes
+`panel-100.png` and `panel-200.png` into `$VBX3_SCREENSHOT_DIR`, default the working directory).
 
 **Build** (Linux; run `scripts/install-deps.sh` once on Ubuntu 24.04, or use `scripts/docker-build.sh`):
 
@@ -38,25 +40,25 @@ cmake --workflow --preset linux-release     # configure, build, unit tests and p
 **Test:**
 
 ```bash
-ctest --preset linux-release -L unit                     # unit tests (VTB3Tests and the template's)
-ctest --preset linux-release -L unit -R '^VTB3Tests: '   # VTB3 only
+ctest --preset linux-release -L unit                     # unit tests (VBX3Tests and the template's)
+ctest --preset linux-release -L unit -R '^VBX3Tests: '   # VBX3 only
 ctest --preset linux-release -L pluginval                # pluginval, strictness 10, VST3 and LV2
 ctest --preset linux-release -C Release -L perf          # speed test (AC-N-2.1), Release builds only
 cmake --preset linux-asan && cmake --build --preset linux-asan && ctest --preset linux-asan -L unit
-build/linux-release/plugins/VTB3/VTB3Tests "[.demo]"     # re-render docs/vtb3/demo.wav
+build/linux-release/plugins/VBX3/VBX3Tests "[.demo]"     # re-render docs/vbx3/demo.wav
 ```
 
 **Run:**
 
 | Format | Path (Linux) |
 |---|---|
-| Standalone | `build/linux-release/plugins/VTB3/VTB3_artefacts/Release/Standalone/VTB3` |
-| VST3 | `build/linux-release/plugins/VTB3/VTB3_artefacts/Release/VST3/VTB3.vst3` (copy to `~/.vst3/`) |
-| LV2 | `build/linux-release/plugins/VTB3/VTB3_artefacts/Release/LV2/VTB3.lv2` (copy to `~/.lv2/`) |
+| Standalone | `build/linux-release/plugins/VBX3/VBX3_artefacts/Release/Standalone/VBX3` |
+| VST3 | `build/linux-release/plugins/VBX3/VBX3_artefacts/Release/VST3/VBX3.vst3` (copy to `~/.vst3/`) |
+| LV2 | `build/linux-release/plugins/VBX3/VBX3_artefacts/Release/LV2/VBX3.lv2` (copy to `~/.lv2/`) |
 
-On macOS the Standalone is `.../Standalone/VTB3.app` and the AU is under `.../AU/`; on Windows
-`...\Standalone\VTB3.exe`. In a fresh instance, press RUN/STOP (or Space) to hear the demo Pattern.
-Secondary-click the name `VTB3` on the Panel for `Reset Memory...` and `About VTB3`.
+On macOS the Standalone is `.../Standalone/VBX3.app` and the AU is under `.../AU/`; on Windows
+`...\Standalone\VBX3.exe`. In a fresh instance, press RUN/STOP (or Space) to hear the demo Pattern.
+Secondary-click the name `VBX-3` on the Panel for `Reset Memory...` and `About VBX-3`.
 
 **Parameters** (host-automatable, in this order):
 
@@ -314,21 +316,20 @@ Das Docker-Image wird über den GitHub-Actions-Cache (buildx) gecacht, die Quell
 Abhängigkeiten über `actions/cache`. Plugin-Binaries werden als Artefakt (Zip pro Plattform)
 hochgeladen. Bei Tags `v*` legt `full.yml` ein GitHub-Release mit den drei Zips an.
 
-## Lizenz: offene Frage
+## Lizenz
 
-> **Entscheidung offen, bitte festlegen.** Die Datei `LICENSE` im Repo (MIT, aus der
-> Repo-Erstellung) ist **nicht** als Entscheidung zu verstehen und wurde bewusst nicht geändert.
+Der Code in diesem Repository steht unter der **MIT-Lizenz** (siehe [`LICENSE`](LICENSE)),
+Copyright (c) 2026 wiz4rd-de.
 
-JUCE 8 ist doppelt lizenziert. Daraus folgen die Optionen für Plugins aus diesem Template:
+**Wichtig für verteilte Binaries:** MIT gilt für den eigenen Code. Die gebauten Plugins enthalten
+JUCE (doppelt lizenziert), und dafür muss beim Verteilen zusätzlich eine der JUCE-Lizenzen
+gelten. Die Wahl ist vor einem Release offen:
 
-1. **AGPLv3:** kostenlos. Jedes verteilte Plugin muss dann unter AGPLv3 (oder kompatibel) stehen,
-   inklusive Quellcode für alle Nutzer. Eigener Code kann zusätzlich unter einer kompatiblen
-   Lizenz (z. B. MIT) stehen, das gebaute Plugin unterliegt aber der AGPLv3.
-2. **JUCE-Lizenz (kommerziell):** Closed-Source-Vertrieb erlaubt. Je nach Umsatz gibt es die
-   kostenlose „Starter“-Stufe oder kostenpflichtige Stufen (Indie, Pro); die aktuellen Grenzen
-   stehen unter <https://juce.com/get-juce/>.
-3. **Getrennt:** das Template selbst (CMake, Skripte, Doku) z. B. unter MIT und die daraus
-   entstehenden Produkte je nach Produkt unter 1. oder 2.
+1. **AGPLv3:** kostenlos. Jedes verteilte Binary unterliegt dann der AGPLv3, inklusive Quellcode
+   für alle Nutzer. Der MIT-lizenzierte Code ist damit verträglich.
+2. **JUCE-Lizenz:** Closed-Source-Vertrieb erlaubt. Je nach Umsatz gibt es die kostenlose
+   „Starter“-Stufe oder kostenpflichtige Stufen (Indie, Pro); die aktuellen Grenzen stehen unter
+   <https://juce.com/get-juce/>.
 
 Weitere Lizenzen im Build: VST3 SDK (über JUCE, MIT seit 3.8), LV2 (ISC), Catch2 (BSL-1.0, nur
 Tests), pluginval (GPLv3, nur Werkzeug, wird nicht ausgeliefert), clap-juce-extensions (MIT).

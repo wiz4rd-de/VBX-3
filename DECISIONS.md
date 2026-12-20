@@ -1,10 +1,10 @@
-# VTB3 decisions
+# VBX-3 decisions
 
-Decisions taken while implementing `docs/vtb3/SPEC.md` (normative). Each entry: what, why, spec section.
+Decisions taken while implementing `docs/vbx3/SPEC.md` (normative). Each entry: what, why, spec section.
 Later agents append entries with the next free number; entries are not renumbered.
 
 ## D-1 Branch name
-**What:** Work is committed on `claude/project-thread-hgqux4`, not on `vtb3` as KICKOFF says. Pull requests
+**What:** Work is committed on `claude/project-thread-hgqux4`, not on `vbx3` as KICKOFF says. Pull requests
 target `develop`.
 **Why:** The execution environment mandates this branch name and the project owner's git workflow merges into
 `develop`. The content of the work is unaffected.
@@ -19,25 +19,25 @@ atomic (`setEditorScale`/`getEditorScale`, clamped to 50..200 %) so state save/l
 
 ## D-3 Which states are rejected
 **What:** A state is rejected as a whole (parameters, Memory, Panel state and editor scale unchanged) if it does
-not parse, has a root type other than `VTB3`, has a `stateVersion` above 1, or has a `VTB3Memory` child that is
-present but invalid (see D-5). A state without `VTB3Memory` loads the parameters only (Memory, Panel state,
+not parse, has a root type other than `VBX3`, has a `stateVersion` above 1, or has a `VBX3Memory` child that is
+present but invalid (see D-5). A state without `VBX3Memory` loads the parameters only (Memory, Panel state,
 Running state, Submode, holds, latches and held MIDI notes unchanged). A state without a version attribute
 (version 0) loads like version 1.
 **Why:** R-STATE-2 requires this and requires the deviation from the template rule (FIXED_DECISIONS: load the
 known part of a newer state) to be recorded. A future version may change the meaning of the Memory encoding,
 so a partial load could corrupt patterns silently. Unversioned states pass through the template's migration
-path for older versions, which for VTB3 has no steps.
+path for older versions, which for VBX-3 has no steps.
 **Spec:** R-STATE-2, AC-R-STATE-2.1, AC-R-STATE-2.2, G-33; template `docs/FIXED_DECISIONS.md`.
 
 ## D-4 Own state writer instead of `tmpl::saveVersionedState`
-**What:** `state/StateCodec.cpp` writes the `VTB3` XML itself (same layout as the template: root type, attribute
-`stateVersion`, APVTS children) and adds one child element `VTB3Memory`. The template helper is not extended.
+**What:** `state/StateCodec.cpp` writes the `VBX3` XML itself (same layout as the template: root type, attribute
+`stateVersion`, APVTS children) and adds one child element `VBX3Memory`. The template helper is not extended.
 **Why:** The template helper cannot carry an extra child nor express the reject-newer rule (D-3), and template
 files must stay generic. Fresh history per ADDING_A_PLUGIN section 3: version 1, no migration code.
 **Spec:** R-STATE-1, R-STATE-2; ADDING_A_PLUGIN section 3.
 
 ## D-5 Memory encoding in the state
-**What:** `VTB3Memory` attributes: `format="1"`; `p00`..`p63` (Pattern index group*16 + section*8 + number-1),
+**What:** `VBX3Memory` attributes: `format="1"`; `p00`..`p63` (Pattern index group*16 + section*8 + number-1),
 each base64 of 34 bytes (step mode, step count, 16 time entries, 16 packed pitch entries); `t1`..`t7` base64
 of 196 bytes (64 Measures x 3 bytes plus 4 bytes of track data such as the DC and Segno markers, see `StateCodec.cpp`); `panel` base64 of 6 bytes
 (selected section, selected pattern, chain end, current Measure, Pattern Play shift); `editorScale` as a decimal
@@ -94,7 +94,7 @@ lost; tests and hosts may change state before playback starts.
 **Spec:** N-14.
 
 ## D-11 Performance test only in Release
-**What:** `VTB3Tests: AC-N-2.1 perf` is registered with `CONFIGURATIONS Release` and label `perf`. With the Ninja
+**What:** `VBX3Tests: AC-N-2.1 perf` is registered with `CONFIGURATIONS Release` and label `perf`. With the Ninja
 single-config preset it runs only with `ctest --preset linux-release -C Release -L perf`; plain `ctest` skips it.
 It is not built under sanitizers.
 **Why:** Timing limits are meaningless in Debug or ASan builds.
@@ -148,7 +148,7 @@ from a possibly stale snapshot and skipped R-TR-8 for test images.
 
 ## D-18 Deferred ADDING_A_PLUGIN test (done: D-M-6)
 **What:** The "note start is sample-accurate" test of ADDING_A_PLUGIN section 4 is deferred to the MIDI slice
-(AC-R-MIDI-*), since VTB3 does not play MIDI notes in the foundation.
+(AC-R-MIDI-*), since VBX-3 does not play MIDI notes in the foundation.
 **Spec:** ADDING_A_PLUGIN section 4, R-MIDI.
 
 ## D-19 Voice/sequencer boundary
@@ -179,7 +179,7 @@ VQ9 is computed as VREF/2 + 0.60 V (3.2667 V; the table rounds it to 3.27 V).
 **What:** TM3 and G_RES are stored per internal rate in `source/dsp/Trimmers.h`: 176.4 kHz TM3 103888.4 ohm,
 G_RES 0.77164; 192 kHz TM3 103892.5 ohm, G_RES 0.77171. Other internal rates use the nearest set (N-1). They
 were solved with the B.2 ring procedures at Calibration settings (alternating secant solves until both move by
-less than 0.01 %); the hidden test `VTB3 Voice: solve the B.1 trimmers TM3 and G_RES` (`[.calibrate]`)
+less than 0.01 %); the hidden test `VBX3 Voice: solve the B.1 trimmers TM3 and G_RES` (`[.calibrate]`)
 reproduces them.
 **Spec:** B.1, B.2, R-V-5, R-V-7, N-1.
 
@@ -200,7 +200,7 @@ harmonic, so a fixed 523.25 Hz grid could misclassify harmonics. With the measur
 **Spec:** N-4, AC-N-4.1, R-V-1.
 
 ## D-V-5 Voice tests without the sequencer, and their plugin-level variants
-**What:** The Voice ACs drive `vtb3::Voice` directly (`tests/VoiceRig.h`). "The demo Pattern Running" is the
+**What:** The Voice ACs drive `vbx3::Voice` directly (`tests/VoiceRig.h`). "The demo Pattern Running" is the
 demo Pattern's ControlFrame stream synthesised by `PatternScript` at 120 BPM (Ticks at run start + 10 ms,
 Latch/gate-on 1.0 ms and gate-off 2.35 ms after the Service Tick, slides and ties per R-SEQ-5..8); MIDI-held
 Notes are Latch and CPU Gate on the same sample. AC-R-V-19.1 runs each R-V check as its own test case at 44.1 and
@@ -274,7 +274,7 @@ the Note ends at the later of the TAP release and the release of the last Patter
 a Pattern Key still held keeps the Note on and writes Ties. It does nothing else (R-KEY-2). The earlier entry
 (the cancel-release ended the Note at once, ignoring held Pattern Keys) contradicted R-TAPW-4 and is withdrawn.
 **Why:** R-KEY-2 limits a cancel-release to ending sounds; ending a Note that R-TAPW-4 still sustains is not one
-of its effects. Test: `VTB3 tap write: a cancel-release of TAP keeps the tap Note that a held Pattern Key sustains`.
+of its effects. Test: `VBX3 tap write: a cancel-release of TAP keeps the tap Note that a held Pattern Key sustains`.
 **Spec:** R-TAPW-4, R-KEY-2.
 
 ## D-S-12 Track Play TAP while another trackgroup is shown
@@ -328,7 +328,7 @@ SysEx, real-time and system common messages, is ignored (E-25). MIDI events whos
 block take effect on its first (negative) or last (beyond the end) sample, in buffer order.
 **Spec:** 7.11, E-25, R-GEN-2.
 
-## D-M-6 Sample-accurate note start test for VTB3
+## D-M-6 Sample-accurate note start test for VBX-3
 **What:** The template test "note start at its MIDI timestamp" (D-18) asserts that the Latch and the CPU Gate rise
 on the timestamp's sample (44.1/48/96 kHz; blocks of 512, 1 and the odd sizes; timestamps 0 to 1000), that the
 GATE channel of the CV/Gate bus is exactly 0 before it, and that the main output is within 1e-6 of 0 before it
@@ -351,13 +351,13 @@ and that the re-prepare variant tests a sounding Note.
 **Spec:** R-OUT-4, N-3, R-V-20.
 
 ## D-M-9 ID-named CTest entry for AC-N-5.1
-**What:** `plugins/VTB3/CMakeLists.txt` makes `pluginval: VTB3 VST3` and `pluginval: VTB3 LV2` the setup of a CTest
-fixture and adds `VTB3: AC-N-5.1 the template's pluginval tests pass for VTB3` (label `pluginval`) that requires
+**What:** `plugins/VBX3/CMakeLists.txt` makes `pluginval: VBX3 VST3` and `pluginval: VBX3 LV2` the setup of a CTest
+fixture and adds `VBX3: AC-N-5.1 the template's pluginval tests pass for VBX3` (label `pluginval`) that requires
 it. Running the entry runs pluginval once per format; if either fails, the entry is reported "Not Run" and
 counted as failed. `cmake/AddTemplatePlugin.cmake` and `cmake/Testing.cmake` are unchanged.
 **Spec:** N-5, AC-N-5.1; KICKOFF repository rules.
 ## D-P-1 Panel editor replaces the generic editor; focus handling
-**What:** `createEditor()` returns `vtb3::editor::PanelEditor` (D-2 is superseded). The editor wants keyboard
+**What:** `createEditor()` returns `vbx3::editor::PanelEditor` (D-2 is superseded). The editor wants keyboard
 focus, takes it once when it first becomes showing (`parentHierarchyChanged`, `visibilityChanged`, or the first
 timer callback that finds it showing) and on every mouse-down on the Panel. Focus requests and the focus query go
 through injectable handlers (default `grabKeyboardFocus()` and `hasKeyboardFocus(true)`); editor tests inject both,
@@ -462,7 +462,7 @@ of such a key looked like auto-repeat and was lost.
 least max(0.5 s, 4 periods), sets N = round(c fs / f) and measures at c fs / N, so the test frequency moves by at
 most 0.5 / N (below 0.01 %); the test asserts that the move is below 0.1 %. The earlier helper rounded the
 frequency to the 2 Hz grid of a fixed 0.5 s window (up to 2 % at 50 Hz), against B.2. Measured afterwards
-(48 kHz): f3 51.79 Hz, 6.812 Hz/uA; v3 corners 71.51 Hz and 155.08 Hz (`docs/vtb3/voice-measurements.md`).
+(48 kHz): f3 51.79 Hz, 6.812 Hz/uA; v3 corners 71.51 Hz and 155.08 Hz (`docs/vbx3/voice-measurements.md`).
 **Spec:** B.2 "Level of a sine", R-V-8, R-V-16.
 
 ## D-Q-4 Peak window of the 130 BPM part of AC-R-V-15.1
@@ -482,21 +482,21 @@ internal sample), envelope (ENV, GATE, CE, I_VEG), cutoff (I_f, V_C13, I_acc), C
 tests the sum with `std::isfinite`. If it is not finite, every Voice state restarts at the DC operating point of
 A.13 at the current parameter targets (smoothers snapped; no allocation) and that sample outputs 0. In normal
 operation nothing else changes: a 10 s plugin render of the demo at resonance, accent and envmod 1 with the odd
-harness block sizes is bit-identical with and without the guard. Test: `VTB3 Voice: N-10 guard ...` (Hook H1
+harness block sizes is bit-identical with and without the guard. Test: `VBX3 Voice: N-10 guard ...` (Hook H1
 forces v_in to NaN or infinity).
 **Why:** N-10 forbids NaN or infinity at the output in every case; the circuit model cannot produce them from
 finite inputs, but a guard costs one addition chain per sample and makes recovery deterministic.
 **Spec:** N-10, A.13, R-V-18.
 
 ## D-H-1 Demo render
-**What:** `docs/vtb3/demo.wav` is written by the hidden test `VTB3: render the demo content to docs/vtb3/demo.wav`
-(`tests/DemoRenderTests.cpp`, tag `[.demo]`; `VTB3Tests "[.demo]"`). A fresh instance (all defaults, sync Internal,
+**What:** `docs/vbx3/demo.wav` is written by the hidden test `VBX3: render the demo content to docs/vbx3/demo.wav`
+(`tests/DemoRenderTests.cpp`, tag `[.demo]`; `VBX3Tests "[.demo]"`). A fresh instance (all defaults, sync Internal,
 tempo 120) with the CV/Gate bus disabled (its Fresh default, R-OUT-2) and a stereo main bus at 48 kHz in blocks of
 64 gets RUN/STOP on sample 0 and renders 8 bars of the demo Pattern I-A-1 in Pattern Play: 16 s plus the 10 ms
 before the first Tick (R-CLK-1), 768480 samples. The main output is written as 16-bit stereo with
 `juce::WavAudioFormat` without extra gain or normalisation, since the R-OUT-1 scale (1.0 = 6.5 V) is the WAV full
 scale; the test requires every sample within +-1 and every bar to sound (peak 0.197). The output path is compiled
-into that one test file (`VTB3_DEMO_WAV_PATH`, the source tree); `VTB3_DEMO_WAV` overrides it.
+into that one test file (`VBX3_DEMO_WAV_PATH`, the source tree); `VBX3_DEMO_WAV` overrides it.
 **Why:** KICKOFF step 6 asks for a reproducible listening reference rendered through the harness; a hidden test keeps
 it out of the `unit` label and out of every CTest run.
 **Spec:** 15 (demo content), R-OUT-1, R-CLK-1; KICKOFF "How to work" step 6.
@@ -507,12 +507,24 @@ its artwork: brushed silver face and a darker recessed keypad tray with outlined
 bar-grip Rotaries, silver push-button caps on white and black key columns, domed LEDs, black legend bands with
 orange Pattern numbers. Layout changes for that look: the six tone Knobs form a compact group (pitch 112 px)
 between two engraved lines; the rear-socket legends (small triangles instead of jack circles), WAVEFORM and
-SYNC IN move into the tone row left of the group, the product name `VTB3` right of it; the middle row gets the
+SYNC IN move into the tone row left of the group, the product name `VBX-3` right of it; the middle row gets the
 descriptive legend `Bass Synthesizer` / `Pattern & Track Sequencer` where the name was; the black Note Keys sit
 66 px higher (y 404) with their LEDs on the black column above them, so the white keys' caps stay clear of them.
 Key sizes, the 1200 x 584 face and all behaviour are unchanged. Held means the cap is drawn 10 % darker. No Roland
 logo, model name, "Bass Line" logotype or "Computer Controlled" wording is used. A hidden test
-(`[.screenshot]`) paints the editor into PNG files; `docs/vtb3/panel.png` is its 100 % output.
+(`[.screenshot]`) paints the editor into PNG files; `docs/vbx3/panel.png` is its 100 % output.
 **Why:** Owner request ("get that look into the VTB3 without copying it all too close"). Supersedes the flat
 drawing of D-P-9 and the old section 11 wording, which the spec now reflects.
 **Spec:** 5.1, 11, 12, 14 (exact drawing is the implementer's).
+
+## D-R-1 Product renamed from VTB3 to VBX-3
+**What:** The product is called `VBX-3` (Panel name, About text, host-visible plugin name). Code and file names
+use `VBX3`, since a hyphen is not valid in C++ or CMake identifiers: target and binaries `VBX3` (`VBX3.vst3`,
+`VBX3.lv2`), directories `plugins/VBX3/` and `docs/vbx3/`, namespace `vbx3`, `VBX3AudioProcessor`, test
+executable `VBX3Tests`, state type `VBX3` with child `VBX3Memory`, plugin code `Vbx3`. With the target name the
+bundle ID, LV2 URI and CLAP ID change too.
+**Why:** Owner request: "VTB3" was considered too close to the TB-303 trademark. All host-visible IDs change
+with it (docs/FIXED_DECISIONS.md) and nothing reads the old ones: VBX-3 has not been released and the vendor
+settings in the top-level `CMakeLists.txt` are still placeholders, so no user project or preset depends on them.
+Host projects or states saved with a VTB3 test build do not load into VBX-3.
+**Spec:** none (naming only); the spec documents were updated to the new name.
