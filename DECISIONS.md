@@ -527,7 +527,7 @@ bundle ID, LV2 URI and CLAP ID change too.
 with it (docs/FIXED_DECISIONS.md) and nothing reads the old ones: VBX-3 has not been released, so no user project
 or preset depends on them. Host projects or states saved with a VTB3 test build do not load into VBX-3.
 In the same step the template's placeholder vendor settings were replaced for the 0.1.0 pre-release: company
-`Marco Funk`, manufacturer code `Wz4d`, bundle ID prefix `io.github.wiz4rd-de`, website `https://github.com/wiz4rd-de/VTB3`,
+`Marco Funk`, manufacturer code `Wz4d`, bundle ID prefix `io.github.wiz4rd-de`, website `https://github.com/wiz4rd-de`,
 LV2 URI prefix `https://github.com/wiz4rd-de` (the owner has no domain; the GitHub account is the namespace the owner
 controls, and an LV2 URI is only an identifier, so it stays valid if the repository is renamed). `add_template_plugin`
 now builds bundle ID, CLAP ID and LV2 URI from the lower-case target name (`io.github.wiz4rd-de.vbx3`,
