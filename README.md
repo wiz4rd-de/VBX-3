@@ -319,7 +319,7 @@ hochgeladen. Bei Tags `v*` legt `full.yml` ein GitHub-Release mit den drei Zips 
 ## Lizenz
 
 Der Code in diesem Repository steht unter der **MIT-Lizenz** (siehe [`LICENSE`](LICENSE)),
-Copyright (c) 2026 wiz4rd-de.
+Copyright (c) 2026 Marco Funk.
 
 **Wichtig für verteilte Binaries:** MIT gilt für den eigenen Code. Die gebauten Plugins enthalten
 JUCE (doppelt lizenziert), und dafür muss beim Verteilen zusätzlich eine der JUCE-Lizenzen
