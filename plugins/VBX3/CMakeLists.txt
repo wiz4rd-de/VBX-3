@@ -132,6 +132,10 @@ if(TEMPLATE_BUILD_TESTS)
     # Hardening: the hidden [.demo] test that writes docs/vbx3/demo.wav (KICKOFF step 6).
     set(VBX3_HARDENING_TESTS
         tests/DemoRenderTests.cpp)
+
+    # The template's aliasing regression check (AudioPluginsCore tmpl_test/Aliasing.h).
+    set(VBX3_ALIASING_TESTS
+        tests/AliasingTests.cpp)
     set_source_files_properties(tests/DemoRenderTests.cpp PROPERTIES
         COMPILE_DEFINITIONS "VBX3_DEMO_WAV_PATH=\"${PROJECT_SOURCE_DIR}/docs/vbx3/demo.wav\"")
 
@@ -141,7 +145,8 @@ if(TEMPLATE_BUILD_TESTS)
         ${VBX3_SEQ_TESTS}
         ${VBX3_VOICE_TESTS}
         ${VBX3_LATER_TESTS}
-        ${VBX3_HARDENING_TESTS})
+        ${VBX3_HARDENING_TESTS}
+        ${VBX3_ALIASING_TESTS})
 
     # AC-N-2.1: wall-clock test, hidden from the `unit` discovery by its [.perf] tag, Release only,
     # never with sanitizers.

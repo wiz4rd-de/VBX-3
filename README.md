@@ -94,11 +94,14 @@ control, auto-repeat is ignored; Shift-click or right-click latches a Key or But
 
 ## Gepinnte Versionen
 
-Alle an einer Stelle: [`cmake/Versions.cmake`](cmake/Versions.cmake).
+Dieses Repo pinnt nur die Version von [AudioPluginsCore](https://github.com/wiz4rd-de/AudioPluginsCore) in
+[`cmake/Versions.cmake`](cmake/Versions.cmake) (aktuell **v1.0.0**). JUCE, Catch2, pluginval und
+clap-juce-extensions pinnt der Core in `cmake/CoreVersions.cmake`; mit einem neueren Core-Tag
+kommen sie mit.
 
 | Abhängigkeit | Version | Hinweis |
 |---|---|---|
-| JUCE | **8.0.15** | neuester 8.0.x-Tag, plus ein kleiner Patch (siehe [`cmake/patches/`](cmake/patches/README.md)) |
+| JUCE | **8.0.15** | neuester 8.0.x-Tag, plus ein kleiner Patch (siehe [`cmake/patches/` im Core](https://github.com/wiz4rd-de/AudioPluginsCore/blob/main/cmake/patches/README.md)) |
 | Catch2 | **v3.16.1** | Unit-Tests, über CTest eingebunden |
 | pluginval | **v1.0.4** | vorgebaute Binaries, beim Konfigurieren geladen und per SHA-256 geprüft |
 | clap-juce-extensions | **main @ `1a1f724`** (2026-12-04) | nur mit `TEMPLATE_ENABLE_CLAP=ON`; der letzte Tag 0.26.0 baut nicht mit JUCE 8.0.15 |
@@ -195,6 +198,7 @@ Umgebungsvariable (Standard: `.cache/deps/` im Repo).
 | `TEMPLATE_ENABLE_CLAP` | `OFF` | zusätzlich CLAP bauen |
 | `TEMPLATE_ENABLE_SANITIZERS` | `OFF` | ASan + UBSan für alles (GCC/Clang) |
 | `TEMPLATE_COPY_PLUGIN_AFTER_BUILD` | `OFF` | nach dem Build in die Plugin-Ordner des Users kopieren |
+| `TEMPLATE_ALIASING_THRESHOLD_DB` | `-90` | Aliasing-Tests schlagen oberhalb dieses Pegels fehl (dB relativ zum Grundton) |
 
 ## Neues Plugin anlegen
 
@@ -214,24 +218,26 @@ Platzhalter `Xmpl` gesetzt ist, warnt CMake deutlich. Was danach nicht mehr geä
 ## Aufbau
 
 ```
-CMakeLists.txt            Hersteller-Daten (eine Stelle), Optionen, JUCE holen
+CMakeLists.txt            Hersteller-Daten (eine Stelle), AudioPluginsCore einbinden, Plugins
 CMakePresets.json         Presets für Linux, macOS, Windows (configure/build/test/workflow)
 cmake/
-  Versions.cmake          alle gepinnten Versionen
-  Dependencies.cmake      FetchContent mit Quell-Cache außerhalb von build/
-  AddTemplatePlugin.cmake add_template_plugin(), template_add_plugin_tests()
-  CompilerWarnings.cmake  Warnungen als Fehler, nur für eigenen Code
-  Testing.cmake           Catch2, CTest, pluginval
+  Versions.cmake          gepinnter AudioPluginsCore-Tag
+  FetchCore.cmake         holt den Core in .cache/deps/ (oder nimmt TEMPLATE_CORE_SOURCE_DIR)
+  PluginIds.cmake         ersetzt add_template_plugin() des Cores: IDs aus dem kleingeschriebenen Namen
   PackagePlugins.cmake    Zips für CI/Releases
-  patches/                Patches für Abhängigkeiten (mit Begründung)
-shared/include/tmpl/      kleine Header-Bibliothek: State-Versionierung, Echtzeit-Helfer
 plugins/<Name>/           ein Verzeichnis pro Plugin: CMakeLists.txt, source/, tests/
-tests/                    Offline-Render-Harness + Tests für shared/
+.templatesyncignore       was die Template-Synchronisation in diesem Repo nie anfasst
 docker/Dockerfile         Ubuntu 24.04, ruft scripts/install-deps.sh auf
 scripts/                  install-deps.sh, docker-build.sh, new-plugin.sh, validate-au-macos.sh
-.github/workflows/        ci.yml (jeder Push/PR), full.yml (PRs auf main, wöchentlich, manuell, Tags)
+.github/workflows/        ci.yml (jeder Push/PR), full.yml (PRs auf main, wöchentlich, manuell, Tags),
+                          template-sync.yml (Updates aus dem Template, nur in abgeleiteten Repos)
 docs/                     Anleitungen und Regeln
 ```
+
+Aus [AudioPluginsCore](https://github.com/wiz4rd-de/AudioPluginsCore) kommen: `add_template_plugin()`, `template_add_plugin_tests()`,
+Optionen und Compiler-Einstellungen, Warnungen als Fehler, Catch2/CTest/pluginval, der JUCE-Patch,
+die Header-Bibliothek `tmpl/` (State-Versionierung, Echtzeit-Helfer) und der Test-Harness
+`tmpl_test/` (Offline-Renderer, Aliasing-Messung).
 
 Jedes Plugin wird mit **einem** Aufruf konfiguriert:
 
@@ -253,11 +259,23 @@ entstehen aus den Hersteller-Daten und dem Namen. Das Bus-Layout steht im Proces
 ## Tests
 
 - **Unit-Tests** (Catch2 v3, CTest-Label `unit`): pro Plugin ein Executable `<Name>Tests`, das den
-  kompilierten Plugin-Code direkt nutzt, plus `TemplateSharedTests` für `shared/`.
-- **Offline-Render-Harness** (`tests/harness/include/tmpl_test/OfflineRenderer.h`): setzt
+  kompilierten Plugin-Code direkt nutzt, Die Tests für Harness und `tmpl/` (`TemplateSharedTests`)
+  laufen in der CI von AudioPluginsCore.
+- **Offline-Render-Harness** (`tmpl_test/OfflineRenderer.h` im Core): setzt
   Bus-Layout, Samplerate und Blockgrößen, schickt Audio und MIDI durch, gibt alle Ausgänge zurück.
   Getestet wird bei 44,1/48/96 kHz mit ungeraden, wechselnden Blockgrößen. Ausgangskanäle
   werden vorher mit Müll gefüllt, wie es echte Hosts tun.
+- **Aliasing-Tests** (`tmpl_test/Aliasing.h` im Core, Catch2-Tag `[aliasing]`):
+  rendern einen reinen Ton bei 44,1 und 48 kHz offline durch das Plugin (Effekt: Sinus bei
+  5/10/15 kHz mit voller Aussteuerung, Instrument: hohe Noten bis C9), machen eine FFT
+  (7-Term-Blackman-Harris, 16384 Punkte) und summieren alle Energie, die weder Grundton noch
+  Oberton unterhalb von Nyquist noch DC ist. Das Ergebnis in dB relativ zum Grundton muss unter
+  `TEMPLATE_ALIASING_THRESHOLD_DB` liegen (Standard −90 dB), ein Test kann auch eine eigene Grenze
+  nutzen. Die Fehlermeldung nennt den stärksten Störton mit Frequenz. Weil es normale Unit-Tests
+  sind, laufen sie in `ci.yml` bei **jedem Push auf jeden Branch**, also schon auf `develop`.
+  Ein naiver Sägezahn-Oszillator oder ein harter Clipper ohne Oversampling liegt bei etwa −5 bis
+  −15 dB und fällt sofort durch. Einzeln ausführen: `ctest --preset linux-release -R "[Aa]liasing"`
+  oder `<Name>Tests "[aliasing]" -s`.
 - **pluginval** (CTest-Label `pluginval`), Strictness 10, gegen VST3 und LV2 (Linux), unter Linux
   in `xvfb-run`. AU prüft `scripts/validate-au-macos.sh` mit `auval` und pluginval.
 - **ASan + UBSan**: Preset `linux-asan` (in CI bei jedem Push).
@@ -267,7 +285,7 @@ Bus-Layouts, Synth (Stille ohne Noten, Note erzeugt Signal und klingt aus, Noten
 Aux-Ausgänge, Fallback auf Main, MIDI aus dem Message-Thread), Gain (0 dB bit-identisch,
 Mono→Stereo, Gain, Bypass = Eingang verzögert um die gemeldete Latenz für Parameter- und
 Host-Bypass, klickfreies Umschalten, gemeldete Latenz = gemessene Verzögerung auch beim
-Umschalten zur Laufzeit, Sidechain-Ducking).
+Umschalten zur Laufzeit, Sidechain-Ducking), Aliasing für beide Plugins und für den Messcode selbst.
 
 ## Manuell prüfen: Standalone und Host
 
@@ -316,6 +334,33 @@ Das Docker-Image wird über den GitHub-Actions-Cache (buildx) gecacht, die Quell
 Abhängigkeiten über `actions/cache`. Plugin-Binaries werden als Artefakt (Zip pro Plattform)
 hochgeladen. Bei Tags `v*` legt `full.yml` ein GitHub-Release mit den drei Zips an.
 
+## Updates aus dem Template
+
+GitHub verknüpft ein aus einem Template erzeugtes Repo nicht mit dem Template. Updates kommen auf
+zwei Wegen:
+
+1. **Gemeinsamer Code über AudioPluginsCore.** Build-Logik, Test-Harness, Aliasing-Messung,
+   `tmpl/`-Header und die gepinnten Abhängigkeiten liegen in [AudioPluginsCore](https://github.com/wiz4rd-de/AudioPluginsCore). Ein Plugin-Repo
+   holt eine neue Version, indem es `TEMPLATE_CORE_VERSION` in `cmake/Versions.cmake` auf den neuen
+   Tag setzt. Am Core selbst arbeiten: `-DTEMPLATE_CORE_SOURCE_DIR=<checkout>` beim Konfigurieren
+   (oder gleichnamige Umgebungsvariable; mit Docker muss der Checkout unter `.core/` im Repo liegen).
+2. **Alles andere über die Template-Synchronisation.** `.github/workflows/template-sync.yml`
+   ([actions-template-sync](https://github.com/AndreasAugustin/actions-template-sync)) prüft montags
+   und auf Knopfdruck (*Actions → Template sync → Run workflow*), ob sich das Template geändert hat,
+   und öffnet dann einen PR mit den Änderungen (Doku, Skripte, Presets, CI, Core-Version).
+   Was in `.templatesyncignore` steht (Plugins, Produkt-Doku, Top-Level-`CMakeLists.txt`), bleibt
+   unberührt. Die Datei wird selbst nie synchronisiert und kann pro Repo angepasst werden.
+   Im Template selbst läuft der Workflow nicht.
+
+Einmalig pro abgeleitetem Repo:
+
+- *Settings → Actions → General → Workflow permissions*: „Allow GitHub Actions to create and approve
+  pull requests" einschalten.
+- Secret `TEMPLATE_SYNC_TOKEN` anlegen: ein Fine-grained Token nur für dieses Repo mit
+  *Contents*, *Pull requests* und *Workflows* (Read and write). Ohne ihn nimmt der Workflow den
+  eingebauten Token; das klappt, bis eine Template-Änderung Dateien in `.github/workflows/` betrifft,
+  denn die darf der eingebaute Token nicht ändern.
+
 ## Lizenz
 
 Der Code in diesem Repository steht unter der **MIT-Lizenz** (siehe [`LICENSE`](LICENSE)),
@@ -339,12 +384,11 @@ Tests), pluginval (GPLv3, nur Werkzeug, wird nicht ausgeliefert), clap-juce-exte
 - **JUCE 8.0.15 statt JUCE 9:** Es gibt inzwischen JUCE 9.0.x. Die Vorgabe verlangt JUCE 8,
   daher ist der neueste 8.0.x-Tag gepinnt. Ein Wechsel auf 9 ist ein eigener Schritt.
 - **JUCE wird gepatcht:** ein 9-Zeilen-Fix im LV2-Wrapper (unverbundene optionale Sidechain-Ports
-  führten in pluginval zum Absturz). Begründung und Ablauf: [`cmake/patches/README.md`](cmake/patches/README.md).
+  führten in pluginval zum Absturz). Begründung und Ablauf: [`cmake/patches/README.md` im Core](https://github.com/wiz4rd-de/AudioPluginsCore/blob/main/cmake/patches/README.md).
 - **FetchContent per Git statt Tarball:** funktioniert auch hinter Proxys, die Archiv-Downloads
   blocken. Die Quellen landen versionsgenau in `.cache/deps/` und werden nicht erneut geladen.
-- **Plugin-Tests liegen bei den Plugins** (`plugins/<Name>/tests/`) statt in `tests/`. So kopiert
-  `new-plugin.sh` sie mit. `tests/` enthält Harness und die Tests für `shared/`.
-- **`shared/` ist header-only:** JUCE wird pro Plugin mit plugin-spezifischen Defines kompiliert.
+- **Plugin-Tests liegen bei den Plugins** (`plugins/<Name>/tests/`) So kopiert `new-plugin.sh` sie mit.
+- **`tmpl/` und `tmpl_test/` sind header-only:** JUCE wird pro Plugin mit plugin-spezifischen Defines kompiliert.
   Eine separat kompilierte Bibliothek bräuchte einen zweiten, passenden JUCE-Build.
 - **Warnungen als Fehler pro Quelldatei:** JUCE kompiliert seine Modul-`.cpp`-Dateien im
   Plugin-Target mit. Deshalb hängen die `-Werror`-Flags nur an den eigenen Quelldateien,

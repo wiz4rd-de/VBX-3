@@ -532,4 +532,18 @@ LV2 URI prefix `https://github.com/wiz4rd-de` (the owner has no domain; the GitH
 controls, and an LV2 URI is only an identifier, so it stays valid if the repository is renamed). `add_template_plugin`
 now builds bundle ID, CLAP ID and LV2 URI from the lower-case target name (`io.github.wiz4rd-de.vbx3`,
 `https://github.com/wiz4rd-de/vbx3`). From the first release on, all of these but the website are fixed.
+AudioPluginsCore v1.0.0 builds these IDs from the target name as it is (`…VBX3`), so `cmake/PluginIds.cmake`
+replaces the core's `add_template_plugin()` with a copy that lower-cases the name, until the core does it itself.
 **Spec:** none (naming only); the spec documents were updated to the new name.
+
+## D-ALIAS-1 Template aliasing check with VBX-3's own limit
+**What:** `tests/AliasingTests.cpp` runs the template's aliasing check (AudioPluginsCore `tmpl_test/Aliasing.h`) through
+the processor: notes 52, 64 and 76, Saw and Square, `cutoff` 1, `envmod` 0, `resonance` 0, at 44.1 and 48 kHz, the
+envelopes frozen 50 ms after the note-on (Hook H4, as in AC-N-4.1). The check sums all non-harmonic power relative to
+the fundamental. Measured: -67.2 dB (Square, note 76, 44.1 kHz, worst) to -82.6 dB; the spurs move with the sample
+rate, so they are aliases. The limit is -65 dB instead of the template default of -90 dB.
+**Why:** The template default is stricter than the spec: N-4 asks for -60 dB on the strongest single spur, which
+VBX-3 meets (AC-N-4.1: -80.7 dB). Reaching -90 dB total would need further anti-aliasing work in the Voice (higher
+oversampling or a band-limited shaper step, A.12) and would change the sound path. -65 dB is the widest limit that
+still detects a regression: a naive oscillator or a lost polyBLEP lands at about -10 to -50 dB.
+**Spec:** N-4, A.12; template README "Tests" (aliasing threshold).

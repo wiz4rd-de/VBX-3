@@ -1,3 +1,21 @@
+# Repository override of AudioPluginsCore's add_template_plugin() (core cmake/AddTemplatePlugin.cmake).
+#
+# The only change: bundle ID, CLAP ID and LV2 URI use the lower-case target name
+# (io.github.wiz4rd-de.vbx3, https://github.com/wiz4rd-de/vbx3), as decided in DECISIONS.md D-R-1.
+# AudioPluginsCore v1.0.0 uses the target name as it is (…VBX3). Everything else is the core's code.
+#
+# Included after TemplateCore.cmake, so this definition replaces the core's. Remove this file (and its
+# include in the top-level CMakeLists.txt) once AudioPluginsCore builds the IDs from the lower-case name.
+# When TEMPLATE_CORE_VERSION changes, compare this function with the core's before you bump the guard.
+
+set(_vbx3_override_core_version "v1.0.0")
+if(NOT TEMPLATE_CORE_VERSION STREQUAL _vbx3_override_core_version AND NOT TEMPLATE_CORE_SOURCE_DIR)
+    message(FATAL_ERROR
+        "cmake/PluginIds.cmake overrides add_template_plugin() of AudioPluginsCore "
+        "${_vbx3_override_core_version}, but TEMPLATE_CORE_VERSION is ${TEMPLATE_CORE_VERSION}. "
+        "Compare the function with the core's AddTemplatePlugin.cmake, then update or remove the override.")
+endif()
+
 # add_template_plugin(<Name>
 #     PRODUCT_NAME  "<name shown in hosts>"
 #     VERSION       <major.minor.patch>              (default: PROJECT_VERSION)
@@ -135,24 +153,4 @@ function(add_template_plugin target)
 
     set_property(GLOBAL APPEND PROPERTY TEMPLATE_PLUGIN_TARGETS ${target})
     template_add_pluginval_tests(${target})
-endfunction()
-
-# template_add_plugin_tests(<Name> SOURCES <files...>)
-#
-# Creates the Catch2 executable <Name>Tests. It links the plugin's shared-code target, exactly like
-# JUCE's own format wrappers do, so tests run the same compiled processor code as the plugins.
-function(template_add_plugin_tests plugin)
-    cmake_parse_arguments(PARSE_ARGV 1 ARG "" "" "SOURCES")
-    set(test_target ${plugin}Tests)
-
-    add_executable(${test_target} ${ARG_SOURCES} "${TEMPLATE_TEST_MAIN}")
-    target_include_directories(${test_target} SYSTEM PRIVATE
-        $<TARGET_PROPERTY:${plugin},INCLUDE_DIRECTORIES>)
-    target_link_libraries(${test_target} PRIVATE
-        ${plugin}
-        template::shared
-        template::test_harness
-        Catch2::Catch2)
-    template_enable_warnings(${test_target})
-    template_register_tests(${test_target})
 endfunction()
