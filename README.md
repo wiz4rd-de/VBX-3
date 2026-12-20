@@ -24,6 +24,11 @@ host transport. The specification is [`docs/vtb3/SPEC.md`](docs/vtb3/SPEC.md); t
 report is [`REPORT.md`](REPORT.md), decisions are in [`DECISIONS.md`](DECISIONS.md).
 A listening reference (8 bars of the demo Pattern) is [`docs/vtb3/demo.wav`](docs/vtb3/demo.wav).
 
+![The VTB3 Panel](docs/vtb3/panel.png)
+
+The Panel picture is rendered by `build/linux-release/plugins/VTB3/VTB3Tests "[.screenshot]"` (writes
+`panel-100.png` and `panel-200.png` into `$VTB3_SCREENSHOT_DIR`, default the working directory).
+
 **Build** (Linux; run `scripts/install-deps.sh` once on Ubuntu 24.04, or use `scripts/docker-build.sh`):
 
 ```bash

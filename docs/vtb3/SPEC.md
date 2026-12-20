@@ -193,12 +193,13 @@ VTB3 has one window: the plugin editor showing the Panel. There are no loading o
 
 | Row | Left to right |
 |---|---|
-| Rear-legend strip | Legends `MIX IN`, `WAVEFORM` with a two-position slide switch (saw symbol left, square symbol right), `SYNC IN` with a two-position switch labelled `INT` / `HOST` (this replaces the DIN socket), `CV`, `GATE`, `HEADPHONE`, `OUTPUT`, `DC 9V` |
-| Tone row | Six small Knobs with 11 tick marks each: `TUNING`, `CUT OFF FREQ`, `RESONANCE`, `ENV MOD`, `DECAY`, `ACCENT` |
-| Middle row | Large `TEMPO` Knob (`SLOW` at left end, `FAST` at right end). `TRACK / PATT. GROUP` Rotary with positions 1..7 and group marks I (1, 2), II (3, 4), III (5, 6), IV (7). `MODE` Rotary with positions, bottom to top, PATTERN WRITE, PATTERN PLAY, TRACK PLAY, TRACK WRITE. Product name `VTB3`. Large `VOLUME` Knob (`MAX` at right end) |
+| Tone row, left | Rear-socket legend `MIX IN`. `WAVEFORM` with a two-position slide switch (saw symbol left, square symbol right), `SYNC IN` with a two-position switch labelled `INT` / `HOST` (this replaces the DIN socket) |
+| Tone row | Six small Knobs with 11 tick marks each, framed by two engraved lines: `TUNING`, `CUT OFF FREQ`, `RESONANCE`, `ENV MOD`, `DECAY`, `ACCENT` |
+| Tone row, right | Rear-socket legends `CV`, `GATE`, `HEADPHONE`, `OUTPUT`, `DC 9V`. Product name `VTB3` |
+| Middle row | Large `TEMPO` Knob (`SLOW` at left end, `FAST` at right end). `TRACK / PATT. GROUP` Rotary with positions 1..7 and group marks I (1, 2), II (3, 4), III (5, 6), IV (7). `MODE` Rotary with positions, bottom to top, PATTERN WRITE, PATTERN PLAY, TRACK PLAY, TRACK WRITE. Descriptive legend `Bass Synthesizer` / `Pattern & Track Sequencer`. Large `VOLUME` Knob (`MAX` at right end) |
 | Key row, left block | CLEAR Button under the legends `D.C.`, `BAR RESET`, `PATTERN CLEAR`. RUN LED with RUN/STOP Button |
 | Key row, mode block | PITCH MODE Button with LED. FUNCTION Button with NORMAL MODE LED and the small legend `BAR` |
-| Key row, keyboard | 13 Note Keys laid out as one piano octave, each with an LED, note names above. Under the white keys `PATTERN 1..8`. `DEL` at C#, `INS` at D# |
+| Key row, keyboard | 13 Note Keys laid out as one piano octave on white and black columns, each with an LED, note names on a black band above. Under the white keys `PATTERN 1..8` on a black band. `DEL` at C#, `INS` at D# |
 | Key row, right block | TIME MODE Button with LED. K9, K0, K100, K200, each with an LED, with legends in three bands: time symbols (filled note, tied note, rest); `TRANSPOSE DOWN`, `UP`, `ACCENT`, `SLIDE`; `STEP` / 9, triplet symbol / 0, `A` / 100, `B` / 200 with `PATT. SECTION`. BACK Button with segno symbol. Large TAP Button with `D.S.` above and `WRITE/NEXT` below |
 
 - Sizes at 100 % scale: small Knobs 48 px diameter, TEMPO and VOLUME Knobs 80 px, Rotaries 64 px, Note Keys 56 x 84 px (white) and 40 x 56 px (black), Buttons 48 x 32 px, LEDs 10 px diameter. Positions follow the Unit's layout in the owner's manual drawings (pages 8 to 17); they are not tested beyond AC-N-7.1.
@@ -555,11 +556,13 @@ None. VTB3 uses no network, no accounts, no files outside the host's state mecha
 
 ## 11. Visual Direction
 
-- A flat vector drawing of the Unit's face in its original proportions and control positions: light silver-grey panel (#C9C9C5), black legends (#111111), white-on-black legend bands where the Unit has them, small dark-grey Knobs (#3A3A3A) with a white pointer line and 11 tick marks, larger TEMPO and VOLUME Knobs, light-grey white-key buttons (#E4E4E0) and dark-grey black-key buttons (#3A3A3A), red LEDs (#E0241B lit, #5A1512 unlit). A flashing LED is drawn lit in its on phase and unlit in its off phase.
-- No photographic textures, no skeuomorphic shadows beyond a 1 px edge on Knobs and keys, no animations other than LED states.
-- A Key or Button that is held is drawn 10 % darker; a latched one also shows the 2 px ring of 5.2.
+- A vector drawing that evokes the Unit's hardware look without copying its artwork: a brushed silver face (#CFCFCB mid tone, a little lighter at the top) above a slightly darker, recessed keypad tray (#BDBDB8) divided into outlined sub-panels; engraved lines framing the tone Knobs and separating the tone row from the middle row; black legends (#111111); white-on-black legend bands where the Unit has them, with the Pattern numbers and the Section letters in orange (#F0601E).
+- Knobs are silver with a knurled skirt, a domed cap and a dark pointer line, 11 tick marks; TEMPO and VOLUME are larger. Rotaries are a silver disc with a bar-shaped grip in a dark recess. The two switches are ribbed silver sliders in a dark slot.
+- Every Key and Button is a silver push-button cap (#CBCBC7 mid tone, dark edge, lit from above). Note Keys stand on white (#EBEBE6) and black (#1A1A1A) columns, as on the Unit; the black keys sit higher, clear of the white keys' caps. Red LEDs (#E0241B lit, #5A1512 unlit) are domed lenses in a dark bezel. A flashing LED is drawn lit in its on phase and unlit in its off phase.
+- Procedural shading only (gradients, a fine brushed grain, small drop shadows); no bitmap textures, no animations other than LED states.
+- A Key or Button that is held has its cap drawn 10 % darker; a latched one also shows the 2 px ring of 5.2.
 - One appearance only (no dark mode). Text is a bold sans-serif (the JUCE default sans-serif typeface), legends in capitals as on the Unit.
-- Reference: the Unit's panel drawings in the owner's manual, pages 8 to 17.
+- Reference: the Unit's panel drawings in the owner's manual, pages 8 to 17. The look follows a photo of a real Unit; no Roland logo, `TB-303` or `Bass Line` logotype, or `Computer Controlled` wording is used (section 12).
 
 ## 12. Out of Scope
 
