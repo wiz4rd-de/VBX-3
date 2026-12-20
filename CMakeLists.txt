@@ -11,13 +11,13 @@ project(AudioPluginsTemplate
 # Hosts store these values in projects and presets. After the first public release they must
 # never change (see docs/FIXED_DECISIONS.md).
 # =================================================================================================
-set(TEMPLATE_COMPANY_NAME      "Example Audio")
-set(TEMPLATE_COMPANY_WEBSITE   "https://example.com")
-set(TEMPLATE_BUNDLE_ID_PREFIX  "com.example")                 # -> com.example.<PluginName>
-set(TEMPLATE_LV2_URI_PREFIX    "https://example.com/plugins") # -> .../<PluginName>
+set(TEMPLATE_COMPANY_NAME      "Marco Funk")
+set(TEMPLATE_COMPANY_WEBSITE   "https://wiz4rd.de")
+set(TEMPLATE_BUNDLE_ID_PREFIX  "de.wiz4rd")                   # -> de.wiz4rd.<pluginname> (lower case)
+set(TEMPLATE_LV2_URI_PREFIX    "https://wiz4rd.de/plugins")   # -> .../<pluginname> (lower case)
 # Four characters, at least one upper case (Apple reserves all-lower-case codes).
 # Register yours at https://developer.apple.com/contact/request/audio-unit (free) to avoid clashes.
-set(TEMPLATE_MANUFACTURER_CODE "Xmpl")
+set(TEMPLATE_MANUFACTURER_CODE "Wz4d")
 
 set(_template_placeholder_manufacturer_code "Xmpl")
 if(TEMPLATE_MANUFACTURER_CODE STREQUAL _template_placeholder_manufacturer_code

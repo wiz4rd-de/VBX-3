@@ -10,8 +10,8 @@ Plugins. **Vor dem ersten Release** alles in dieser Liste festlegen und prüfen.
 | Hersteller-Code (4 Zeichen) | `TEMPLATE_MANUFACTURER_CODE` in `CMakeLists.txt` | AU/VST3 erkennen das Plugin nicht wieder |
 | Plugin-Code (4 Zeichen, pro Plugin eindeutig) | `PLUGIN_CODE` in `plugins/<Name>/CMakeLists.txt` | wie oben, VST3-Klassen-ID ändert sich |
 | Plugin-Name/Target `<Name>` | Verzeichnis-/Targetname | Dateiname, Bundle-ID, LV2-URI, CLAP-ID und State-Typ hängen daran |
-| Bundle-ID | `TEMPLATE_BUNDLE_ID_PREFIX` + `<Name>` | macOS/AU und CLAP-ID ändern sich |
-| LV2-URI | `TEMPLATE_LV2_URI_PREFIX` + `<Name>` | LV2-Hosts finden das Plugin nicht mehr |
+| Bundle-ID | `TEMPLATE_BUNDLE_ID_PREFIX` + `<Name>` in Kleinbuchstaben | macOS/AU und CLAP-ID ändern sich |
+| LV2-URI | `TEMPLATE_LV2_URI_PREFIX` + `<Name>` in Kleinbuchstaben | LV2-Hosts finden das Plugin nicht mehr |
 | CLAP-ID | wie Bundle-ID (`add_template_plugin`) | CLAP-Hosts finden das Plugin nicht mehr |
 | Plugin-Typ (instrument/effect/midi_effect) | `TYPE` | AU-Typ (`aumu`/`aufx`/`aumi`) ist Teil der AU-Identität |
 | Bus-Layout: Anzahl, Reihenfolge, Ein/Ausgang der Busse | `createBusesProperties()` | Routing in Projekten (Sidechain, Aux-Ausgänge) geht kaputt; LV2-Ports verschieben sich |

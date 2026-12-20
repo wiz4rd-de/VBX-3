@@ -524,7 +524,11 @@ use `VBX3`, since a hyphen is not valid in C++ or CMake identifiers: target and 
 executable `VBX3Tests`, state type `VBX3` with child `VBX3Memory`, plugin code `Vbx3`. With the target name the
 bundle ID, LV2 URI and CLAP ID change too.
 **Why:** Owner request: "VTB3" was considered too close to the TB-303 trademark. All host-visible IDs change
-with it (docs/FIXED_DECISIONS.md) and nothing reads the old ones: VBX-3 has not been released and the vendor
-settings in the top-level `CMakeLists.txt` are still placeholders, so no user project or preset depends on them.
-Host projects or states saved with a VTB3 test build do not load into VBX-3.
+with it (docs/FIXED_DECISIONS.md) and nothing reads the old ones: VBX-3 has not been released, so no user project
+or preset depends on them. Host projects or states saved with a VTB3 test build do not load into VBX-3.
+In the same step the template's placeholder vendor settings were replaced for the 0.1.0 pre-release: company
+`Marco Funk`, manufacturer code `Wz4d`, bundle ID prefix `de.wiz4rd`, website and LV2 URI prefix
+`https://wiz4rd.de` and `https://wiz4rd.de/plugins`. `add_template_plugin` now builds bundle ID, CLAP ID and LV2 URI
+from the lower-case target name (`de.wiz4rd.vbx3`, `https://wiz4rd.de/plugins/vbx3`). From the first release on,
+all of these are fixed.
 **Spec:** none (naming only); the spec documents were updated to the new name.
