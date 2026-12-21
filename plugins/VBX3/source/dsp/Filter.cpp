@@ -18,17 +18,6 @@ constexpr double collectorFloor = 3.1;
 constexpr double followerDrop = 0.6;
 constexpr double feedbackGain = 0.180;
 constexpr double twoVt = 2.0 * VT;
-
-inline double fastTanh(double x) noexcept
-{
-    // tanh via one exp; exact to a few ulp of 1 (absolute), which is all the ladder needs.
-    const double ax = std::abs(x);
-    if (ax > 19.0)
-        return x > 0.0 ? 1.0 : -1.0;
-    const double e = std::exp(2.0 * ax);
-    const double t = 1.0 - 2.0 / (e + 1.0);
-    return x < 0.0 ? -t : t;
-}
 } // namespace
 
 void LadderFilter::prepare(double internalSampleRate) noexcept
@@ -55,10 +44,11 @@ void LadderFilter::reset() noexcept
     hp3.restAt(V12 - collectorSwing - followerDrop); // tanh(0) = 0
     hp15.restAt(0.0);
     hp13.restAt(0.0);
+    lastFeedback = 0.0;
 }
 
 LadderFilter::Output LadderFilter::process(double vin, double iF, double rho, double gRes, bool replaceVcfout,
-                                           double vcfoutHook) noexcept
+                                           double vcfoutHook, double inputPairCorrection) noexcept
 {
     double c[4], b[4], alpha[4];
     for (int i = 0; i < 4; ++i)
@@ -105,6 +95,7 @@ LadderFilter::Output LadderFilter::process(double vin, double iF, double rho, do
         t[4] = fastTanh(y4);
         for (int i = 0; i < 5; ++i)
             sech2[i] = 1.0 - t[i] * t[i];
+        t[0] += inputPairCorrection; // band-limiting term of the input pair, constant in the solve
 
         const double r1 = y1 - b[0] - c[0] * (t[0] - t[1]);
         const double r2 = y2 - b[1] - c[1] * (t[1] - t[2]);
@@ -170,7 +161,8 @@ LadderFilter::Output LadderFilter::process(double vin, double iF, double rho, do
 
     hp88.commit(-y4);
     hp3.commit(vcol - followerDrop);
-    hp13.commit(hp15.process(resw));
+    const double hp15Out = hp15.process(resw);
+    lastFeedback = loopScale * hp13.process(hp15Out);
 
     Output out;
     out.ladder = twoVt * y4;

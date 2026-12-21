@@ -28,8 +28,14 @@ public:
 
     /** One internal sample. `rho` is the loaded resonance wiper fraction rho' of A.6, `gRes` the
         G_RES trimmer. With `replaceVcfout`, VCFOUT is `vcfoutHook` at every point that reads it
-        (Hook H3) and the loop is open. */
-    Output process(double vin, double iF, double rho, double gRes, bool replaceVcfout, double vcfoutHook) noexcept;
+        (Hook H3) and the loop is open. `inputPairCorrection` is added to the input pair's
+        tanh((vin - v_fb) / 2 V_T): the band-limiting term of D-ALIAS-2, 0 on all samples but those
+        around an edge of VCFIN. */
+    Output process(double vin, double iF, double rho, double gRes, bool replaceVcfout, double vcfoutHook,
+                   double inputPairCorrection = 0.0) noexcept;
+
+    /** Feedback voltage v_fb at the last solved sample (the input pair sees vin - v_fb). */
+    double feedbackVolts() const noexcept { return lastFeedback; }
 
     int lastIterations() const noexcept { return iterations; }
 
@@ -41,6 +47,7 @@ private:
     double alphaOld[4] {};
     HighPass hp88, hp3, hp15, hp13;
     int iterations = 0;
+    double lastFeedback = 0.0;
 };
 
 } // namespace vbx3::dsp

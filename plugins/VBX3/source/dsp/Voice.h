@@ -10,6 +10,7 @@
 // rate; the VCO, shaper, filter, VCA and mixer run at an internal rate of about 192 kHz (4x at 44.1
 // and 48 kHz, 2x at 88.2 and 96 kHz, 1x at 176.4 and 192 kHz) and the output is decimated with a
 // linear-phase FIR. I_f and I_ctl are interpolated per internal sample (I_f in the log domain).
+// Around the edges of VCFIN the filter's input pair gets a band-limiting term (D-ALIAS-2, Oscillator.h).
 
 #include "../core/VoiceInterface.h"
 #include "CutoffControl.h"

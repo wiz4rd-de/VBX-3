@@ -166,13 +166,14 @@ the A.5 shaper, the ladder with its full resonance loop, the VCA and the mixer r
 host x round(192 kHz / host) (4x at 44.1/48, 2x at 88.2/96, 1x at 176.4/192), trapezoidal rule with Newton on
 y1..y4 per internal sample, then a Kaiser-window FIR decimator (100 dB, pass band to 20 kHz) and the output
 high-pass at the host rate. The saw reset and the SQR step the shaper produces at that reset are band-limited
-with a 2-point polyBLEP (sub-sample reset time, step height taken from the shaper), as A.12 suggests. I_f is
+with a 2-point polyBLEP (sub-sample reset time, step height taken from the shaper), as A.12 suggests; the
+band-limiting behind the ladder's input pair is D-ALIAS-2. I_f is
 interpolated to the internal rate in the log domain, I_ctl linearly. Probes of internal-rate nodes are the
 value at the internal sample that coincides with the host sample (N-8). Newton loops stop early once the update
 is below 3e-5 (ladder, normalised states) or 2e-6 V (A.9), with first-order correction of the nonlinear terms.
 VQ9 is computed as VREF/2 + 0.60 V (3.2667 V; the table rounds it to 3.27 V).
-**Why:** Meets every R-V criterion at 44.1, 48 and 96 kHz, N-4 at -80.7 dB and N-2 with margin (Voice alone
-0.75 to 0.80 s for 10 s of the demo Pattern).
+**Why:** Meets every R-V criterion at 44.1, 48 and 96 kHz, N-4 at -80.7 dB (-92.0 dB with D-ALIAS-2) and N-2
+with margin (Voice alone 0.75 to 0.80 s for 10 s of the demo Pattern).
 **Spec:** 14, A.12, N-2, N-4, N-8.
 
 ## D-V-2 B.1 trimmer constants
@@ -538,12 +539,52 @@ replaces the core's `add_template_plugin()` with a copy that lower-cases the nam
 
 ## D-ALIAS-1 Template aliasing check with VBX-3's own limit
 **What:** `tests/AliasingTests.cpp` runs the template's aliasing check (AudioPluginsCore `tmpl_test/Aliasing.h`) through
-the processor: notes 52, 64 and 76, Saw and Square, `cutoff` 1, `envmod` 0, `resonance` 0, at 44.1 and 48 kHz, the
-envelopes frozen 50 ms after the note-on (Hook H4, as in AC-N-4.1). The check sums all non-harmonic power relative to
-the fundamental. Measured: -67.2 dB (Square, note 76, 44.1 kHz, worst) to -82.6 dB; the spurs move with the sample
-rate, so they are aliases. The limit is -65 dB instead of the template default of -90 dB.
-**Why:** The template default is stricter than the spec: N-4 asks for -60 dB on the strongest single spur, which
-VBX-3 meets (AC-N-4.1: -80.7 dB). Reaching -90 dB total would need further anti-aliasing work in the Voice (higher
-oversampling or a band-limited shaper step, A.12) and would change the sound path. -65 dB is the widest limit that
-still detects a regression: a naive oscillator or a lost polyBLEP lands at about -10 to -50 dB.
+the processor: notes 53, 64 and 76, Saw and Square, `cutoff` 1, `envmod` 0, `resonance` 0, at 44.1, 48 and 96 kHz, the
+envelopes frozen 50 ms after the note-on (Hook H4, as in AC-N-4.1). The check sums all non-harmonic power up to
+Nyquist relative to the fundamental. Measured: -105.9 dB (Square, note 76, 44.1 kHz, worst) to -135.0 dB
+(`docs/vbx3/voice-measurements.md`). The limit is -100 dB, stricter than the template default of -90 dB.
+**Why:** The limit sits between the measured values and what is left when a part of the band-limiting of D-ALIAS-2 is
+lost, so it detects each of them: -96 dB without the split of the shaper step at the saturation corner, -68 dB
+without the turn-on edge, -72 dB (Saw) without the input pair. Until D-ALIAS-2 the limit was -65 dB (measured then:
+-67.5 dB, Square, note 76, 44.1 kHz).
+Note 53 replaces note 52: the aliases of a note lie at the distance of the internal rate from its nearest harmonic,
+around every harmonic. For note 52 at 192 kHz that distance is 8 Hz, inside the 8 bins on either side of a harmonic
+that the measurement counts as the harmonic, so at 48 kHz this case read -116.8 dB while notes 64 and 76 read -78 and
+-72 dB. For notes 53, 64 and 76 the distance is 39.7 Hz or more at all three rates.
 **Spec:** N-4, A.12; template README "Tests" (aliasing threshold).
+
+## D-ALIAS-2 Band-limiting behind the filter's input pair
+**What:** Three additions in `source/dsp` (Oscillator, Voice, Filter), none of which changes a circuit equation or a
+component value:
+1. The oscillator keeps a continuous-time description of SAW and SQR over the two internal sample intervals around
+   its output instant: smooth pieces, SAW linear in time, SQR following the base drive of Q8 before saturation and
+   the saturation current after it. `Oscillator::bandLimitedTanh` integrates the tanh of an affine function of SAW
+   and SQR over them with the kernel of the 2-point polyBLEP (a triangle of +-1 internal sample), by 5-point
+   Gauss-Legendre quadrature per piece, over ln I_F on the edge where Q8 turns on.
+2. On the two internal samples around every saw reset and, while the Square is audible, on the samples of that
+   turn-on edge, the Voice gives the ladder's input pair the VCFIN without the polyBLEP and adds the difference
+   between that kernel average and the tanh of the plain value to the pair's output (`inputPairCorrection` of
+   `LadderFilter::process`). C17's state and the feedback voltage count as constant over the kernel. On all other
+   samples the path is as before.
+3. A shaper step that contains the corner where Q8 enters or leaves saturation is redone as a step to the corner
+   and a step from it (the corner is where the base drive meets the drive that gives I_Csat; two passes).
+**Why:** The template check read -67.5 to -82 dB (D-ALIAS-1), and the investigation of 2026-12-20 attributed that by
+difference renders to three sources, here for note 76 at 44.1 kHz: the input pair's tanh of the polyBLEP'd reset step,
+which is not the band-limited tanh of the step (-71.3 dB, all of the Saw's aliasing); the turn-on edge of SQR, which
+carried no band-limiting at all (-67.9 dB, the Square's aliasing; G-28 only names the step at the reset); and the
+trapezoidal step across the saturation corner (-99.8 dB). Measured alternatives do not reach -90 dB: twice the
+internal rate alone gives -78 dB at about +54 % CPU, the Saw is still at -89 dB at 32x, and a deeper or steeper
+decimator, linear VCA or mixer stages and tighter solver tolerances change nothing.
+Result: -105.9 dB or better in all 18 cases of the check and for every note from 24 to 76 at 44.1, 48 and 96 kHz;
+AC-N-4.1 improves from -80.7 to -92.0 dB. Cost: 4.8 to 5.0 % more instructions in the Voice with Saw and 8.4 to
+9.4 % with Square (callgrind, notes 40, 64 and 76 at 48 kHz); N-2 times are in `docs/vbx3/voice-measurements.md`.
+Effect on the sound: harmonic levels move by at most 0.02 dB (Saw) and 0.12 dB (Square) at the settings of the
+check, and by up to 0.55 dB above 15 kHz with the Square and the filter fully open (measured on the prototype of
+this change). 42 of the 245 printed Voice measurements change in their 4th to 6th digit; the B.1 solve gives TM3
+103888.0 and 103894.6 ohm against 103888.4 and 103894.7 before, so the stored trimmers (D-V-2) stay.
+Not covered: what is left lies mostly between 20 kHz and Nyquist, where harmonics just above Nyquist fold back
+through the decimator's transition band (its stop band starts at host rate - 20 kHz). With `envmod` 1 that sets the
+template figure at -62 to -71 dB; AC-N-4.1 does not count it because N-4 ends at 20 kHz. A stop band from Nyquist
+would need about twice the taps and delay. With `resonance` 1 the figure is -67 to -87 dB; its source is not
+identified.
+**Spec:** N-4, A.12, G-28.

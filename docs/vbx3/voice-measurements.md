@@ -21,8 +21,9 @@ plugin-level rows below play through the processor with the real sequencer (`tes
 | TM1, TM2 | `tempo` parameter; Service Tick 1.800 ms | sequencer (not the Voice) |
 
 Internal rate = host rate x round(192 kHz / host rate): 44.1 kHz runs at 176.4 kHz, 48 and 96 kHz at 192 kHz.
-The solve (`VBX3Tests "[.calibrate]"`) reproduces the stored values: 44.1 kHz TM3 103888.4, G_RES 0.77164,
-ring 499.999 Hz, 2.4500 dB/ms; 48 kHz TM3 103894.7, G_RES 0.77171, ring 500.000 Hz, 2.4500 dB/ms.
+The solve (`VBX3Tests "[.calibrate]"`) reproduces the stored values: 44.1 kHz TM3 103888.0, G_RES 0.77164,
+ring 499.999 Hz, 2.4500 dB/ms; 48 kHz TM3 103894.6, G_RES 0.77171, ring 500.000 Hz, 2.4500 dB/ms. (Before the
+band-limiting of D-ALIAS-2 it gave TM3 103888.4 and 103894.7; the stored values were not changed.)
 
 ## B.3 Nominal targets
 
@@ -34,7 +35,7 @@ ring 499.999 Hz, 2.4500 dB/ms; 48 kHz TM3 103894.7, G_RES 0.77171, ring 500.000 
 | Square | 5.33 V to 8.0..9.0 V; high time 60 % (1 V) to 37 % (5 V) | 5.333 V to 8.46..8.82 V; 60.0, 52.7, 48.3, 43.6, 37.7 % |
 | Filter ring at Calibration settings | 500 Hz | 500.005 Hz (period 1.99998 ms) |
 | Ring range of the Knob | 220 Hz to 2.09 kHz (model 230 to 2010 Hz) | 232.0 Hz to 2026.5 Hz |
-| Resonance decay | 2.45 dB/ms; 3.0 to 5.0 at full cutoff (model 4.0) | 2.450; 3.859 at cutoff 1; 2.340 at cutoff 0 |
+| Resonance decay | 2.45 dB/ms; 3.0 to 5.0 at full cutoff (model 4.0) | 2.450; 3.858 at cutoff 1; 2.340 at cutoff 0 |
 | MEG | ENV peak 10.0 V; peak to 1.0 V 0.18 s to 2.5 s; Accent 0.18 s; rest 0 V | 9.995 V; 0.1784 s / 2.5067 s; 0.1791 s; 0 V |
 | VEG | 48 uA, below 1 % at 4.6 s | 48.04 uA, 4.607 s |
 | Note start, release | 5.3 ms; below 90 % 3.8..4.7 ms, below 10 % 9.8..10.7 ms | 5.79 ms (output 1 %); 3.92 ms; 10.02 ms |
@@ -64,9 +65,9 @@ ring 499.999 Hz, 2.4500 dB/ms; 48 kHz TM3 103894.7, G_RES 0.77171, ring 500.000 
 | | droop 10 % -> 90 % at 1 V | >= 0.3 V | pass | 0.457 V | pass |
 | AC-R-V-5.1 | ring period | 2.00 ms +- 3 % | 2.0000 | 1.99998 | 1.99998 |
 | AC-R-V-6.1 | ring at cutoff 0 / 1 | 220 / 2090 Hz +- 10 % | 232.0 / 2026.3 | 232.0 / 2026.5 | 232.0 / 2026.5 |
-| AC-R-V-6.2 | ring / I_f at envmod 1 (H4 at ENV peak) | 63 Hz/uA +- 5 % | 62.71 (7435 Hz, 118.58 uA) | 62.77 (7443 Hz, 118.57 uA) | 62.76 (7441 Hz, 118.57 uA) |
+| AC-R-V-6.2 | ring / I_f at envmod 1 (H4 at ENV peak) | 63 Hz/uA +- 5 % | 62.70 (7435 Hz, 118.58 uA) | 62.77 (7443 Hz, 118.57 uA) | 62.76 (7441 Hz, 118.57 uA) |
 | AC-R-V-7.1 | ring decay at Calibration settings | 2.45 +- 0.5 dB/ms | 2.4500 | 2.4500 | 2.4491 |
-| | at cutoff 1 / cutoff 0 | 3.0..5.0 / 1.6..2.6 dB/ms | 3.861 / 2.341 | 3.859 / 2.340 | 3.859 / 2.340 |
+| | at cutoff 1 / cutoff 0 | 3.0..5.0 / 1.6..2.6 dB/ms | 3.860 / 2.339 | 3.858 / 2.340 | 3.859 / 2.340 |
 | | 27 stability combinations | pass | pass | pass | pass |
 | | LADDER step overshoot at resonance 0 | < 1 dB | 0 dB | 0 dB | 0 dB |
 | AC-R-V-8.1 | f3 / I_f | 6.81 Hz/uA +- 3 % | 6.811 | 6.812 (f3 51.79 Hz) | 6.812 |
@@ -103,9 +104,9 @@ AC-R-V-19.1 is the 44.1 and 96 kHz columns above (one test case per R-V check an
 |---|---|---|---|
 | AC-R-PAR-1.1 | smoothed `volume` 5 ms after 0.2 -> 1 | 0.7057 +- 0.005 | 0.7069 |
 | | largest output step after the jump / settled | <= 3 x | 0.998 x |
-| AC-R-PAR-1.3 | VCFIN - ((1 - g) SAW + g SQR) | <= 1 mV, g linear over 5 ms within 1 sample | 0.0008 / 0.0004 / 0.0005 mV (44.1 / 48 / 96 kHz); g error < 1 sample |
+| AC-R-PAR-1.3 | VCFIN - ((1 - g) SAW + g SQR) | <= 1 mV, g linear over 5 ms within 1 sample | 0.0008 / 0.0005 / 0.0005 mV (44.1 / 48 / 96 kHz); g error < 1 sample |
 | AC-R-V-17.1 | MIXOUT minimum (Accented C, accent 1, volume 1, cutoff 1) | 0.2 V +- 0.05, never below | 0.200 V |
-| | output peak | <= 1.8 | 0.797 |
+| | output peak | <= 1.8 | 0.798 |
 | | demo 4 s at volume 0 (Voice-only; plugin: new instance, volume 0 before prepare) | <= 1e-6 | 0; plugin 0 |
 | AC-R-V-18.1 | two renders of the demo, 4 s | bit-identical | bit-identical (Voice-only and plugin) |
 | | odd block sizes vs 8192 | <= 1e-6 | 0 (Voice-only and plugin) |
@@ -113,20 +114,40 @@ AC-R-V-19.1 is the 44.1 and 96 kHz columns above (one test case per R-V check an
 | AC-R-V-20.1 | output 100 ms after re-prepare at 96 kHz | <= 1e-6 | 0 |
 | AC-N-1.1 | 192 kHz demo 2 s, random blocks vs 8192 | <= 1e-6 | 0 (Voice-only and plugin) |
 | | plugin: random host blocks up to 60000; Sync Host with blocks above 8192 | <= 1e-6 | 0; 0 |
-| AC-N-4.1 | worst non-harmonic component, 20 Hz..20 kHz | <= -60 dB | -80.7 dB (f0 523.252 Hz) |
+| AC-N-4.1 | worst non-harmonic component, 20 Hz..20 kHz | <= -60 dB | -92.0 dB (f0 523.252 Hz) |
 | AC-N-10.1 | random parameters and events, 10 s | finite, <= 2.0 | finite, peak 0.250 |
+
+## Aliasing, template check (D-ALIAS-1, D-ALIAS-2)
+
+All non-harmonic power up to Nyquist relative to the fundamental (`tmpl_test/Aliasing.h`, 16384 samples,
+7-term Blackman-Harris window), through the processor: held MIDI note, `cutoff` 1, `envmod` 0, `resonance` 0,
+envelopes frozen 50 ms after the note-on. Printed by `VBX3Tests "[aliasing]" -s`. Limit: -100 dB.
+
+| Note | Waveform | 44.1 kHz | 48 kHz | 96 kHz |
+|---|---|---|---|---|
+| 53 (F3) | Saw | -119.3 dB | -132.7 dB | -135.0 dB |
+| 53 (F3) | Square | -121.6 dB | -131.5 dB | -131.6 dB |
+| 64 (E4) | Saw | -113.7 dB | -115.9 dB | -131.6 dB |
+| 64 (E4) | Square | -117.3 dB | -117.3 dB | -123.0 dB |
+| 76 (E5) | Saw | -109.0 dB | -109.8 dB | -124.1 dB |
+| 76 (E5) | Square | -105.9 dB | -110.8 dB | -114.4 dB |
+
+Before the band-limiting behind the filter's input pair (D-ALIAS-2) the same check read -71.3 dB (Saw) and
+-67.5 dB (Square) for note 76 at 44.1 kHz. Every note from 24 to 76 was measured once with a copy of the check
+that drives the Voice directly: worst -105.9 dB (44.1 kHz), -107.3 dB (48 kHz), -108.5 dB (96 kHz).
 
 ## Speed (N-2), Release, 48 kHz, 64-sample blocks, this 4-core machine
 
-Measured with `ctest --preset linux-release -C Release -L perf` (passes) and
-`VBX3Tests "[.perf]" -d yes` (timings of the plugin test read with `-s`), three runs.
+Measured with `ctest --preset linux-release -C Release -L perf` (passes) and `VBX3Tests "[.perf]" -s`, eight runs,
+fastest and median. The band-limiting of D-ALIAS-2 costs about 4 % here: the build before it, run alternately in the
+same session, gave 0.70 / 0.85 s and 0.71 / 0.76 s for the two demo renders.
 
-| Render | Limit | Measured |
+| Render | Limit | Measured (fastest / median) |
 |---|---|---|
-| AC-N-2.1, plugin: 10 s demo Pattern Running (real sequencer and Voice) | 2.0 s | 0.84 to 0.91 s |
-| AC-N-2.1, plugin: MIDI C Note 200 ms, then 10 s Stopped | 2.0 s | 0.67 to 0.74 s |
-| Voice alone, synthesised demo Pattern, 10 s (`AC-N-2.1 (voice)`, `[.perf]`) | 2.0 s | 0.82 s |
-| Voice alone, 200 ms C Note + 10 s Stopped | 2.0 s | 0.63 s |
+| AC-N-2.1, plugin: 10 s demo Pattern Running (real sequencer and Voice) | 2.0 s | 0.73 / 0.81 s |
+| AC-N-2.1, plugin: MIDI C Note 200 ms, then 10 s Stopped | 2.0 s | 0.57 / 0.72 s |
+| Voice alone, synthesised demo Pattern, 10 s (`AC-N-2.1 (voice)`, `[.perf]`) | 2.0 s | 0.74 / 0.79 s |
+| Voice alone, 200 ms C Note + 10 s Stopped | 2.0 s | 0.57 / 0.66 s |
 
 The Stopped render is not slower than the sounding one, so denormals do not raise CPU use (N-10); flushing of
 tiny filter states and `juce::ScopedNoDenormals` in the processor keep it that way.

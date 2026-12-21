@@ -57,6 +57,17 @@ inline double safeExpDerivative(double x) noexcept
     return x <= limit ? std::exp(x) : std::exp(limit);
 }
 
+/** tanh via one exp; exact to a few ulp of 1 (absolute), which is all the differential pairs need. */
+inline double fastTanh(double x) noexcept
+{
+    const double ax = std::abs(x);
+    if (ax > 19.0)
+        return x > 0.0 ? 1.0 : -1.0;
+    const double e = std::exp(2.0 * ax);
+    const double t = 1.0 - 2.0 / (e + 1.0);
+    return x < 0.0 ? -t : t;
+}
+
 /** Diode (or junction) current and conductance for voltage v: I = Is (exp(v / nVt) - 1). */
 struct JunctionCurrent
 {
