@@ -17,8 +17,8 @@ Standalone on Linux; AU on macOS by the template) with
   loop and the coupling high-passes, cutoff control Q9..Q11, accent switch and sweep network, gate
   conditioning, trigger, MEG and VEG (Ebers-Moll switches), BA662A VCA, volume, mixer and output stage, with
   the A.13 DC operating point at prepare. Audio-rate parts run at host x round(192 kHz / host) with
-  polyBLEP-band-limited saw reset and shaper step, a Kaiser FIR decimator and Newton/trapezoidal solvers
-  (D-V-1). The B.1 virtual trimmers TM3 and G_RES are offline-solved constants per internal rate (D-V-2).
+  polyBLEP-band-limited saw reset and shaper step, band-limiting behind the filter's input pair (D-ALIAS-2),
+  a Kaiser FIR decimator and Newton/trapezoidal solvers (D-V-1). The B.1 virtual trimmers TM3 and G_RES are offline-solved constants per internal rate (D-V-2).
   R-PAR-1 smoothing, waveform crossfade, non-finite guard (D-Q-5).
 - **Sequencer** (`source/seq/`): the emulated CPU of section 7: Clock (Internal tempo and Host sync, R-CLK-1..4),
   Service Tick edge scheduling, Memory of 64 Patterns and 7 Tracks, Pattern Write (pitch, time, step method),
@@ -100,6 +100,9 @@ only when asked for `-C Release`.
 | Voice alone (`AC-N-2.1 (voice)`), synthesised demo Pattern, 10 s | 2.0 s | 0.83 s |
 | Voice alone, 200 ms C Note + 10 s Stopped | 2.0 s | 0.64 s |
 
+These are the times of the first build. The band-limiting added later (D-ALIAS-2) costs about 4 %; current
+times are in `docs/vbx3/voice-measurements.md`.
+
 `ctest -C Release -L perf`: 1/1 passed in 2.8 s (both test cases of `[.perf]`). The Stopped render is not
 slower than the sounding one, so denormals do not raise CPU use (N-10). Measured on this 4-core machine, not on
 the GitHub-hosted runner that N-2 names.
@@ -124,7 +127,7 @@ every bar sounding, both channels identical, no sample beyond +-1. Re-rendering 
 ## 5. Calibration targets (Appendix B) and Voice criteria
 
 Measured with the Release build; re-run for this report with
-`VBX3_VOICE_REPORT=1 build/linux-release/plugins/VBX3/VBX3Tests "[voice]"` (66 test cases, 1092 assertions, all
+`VBX3_VOICE_REPORT=1 build/linux-release/plugins/VBX3/VBX3Tests "[voice]"` (68 test cases, 1110 assertions, all
 passed; values identical to `docs/vbx3/voice-measurements.md`, which has the full per-rate table). No criterion
 was set to a measured value; all pass as written.
 
@@ -149,7 +152,7 @@ was set to a measured value; all pass as written.
 | Square | 5.33 V to 8.0..9.0 V; high time 60 % (1 V) to 37 % (5 V) | 5.333 V to 8.46..8.82 V; 60.0 / 52.7 / 48.3 / 43.6 / 37.7 % |
 | Filter ring at Calibration settings | 500 Hz | 500.005 Hz (period 1.99998 ms) |
 | Ring range of the Knob | 220 Hz to 2.09 kHz (model 230 to 2010 Hz) | 232.0 Hz to 2026.5 Hz |
-| Resonance decay | 2.45 dB/ms; 3.0 to 5.0 at full cutoff | 2.450; 3.859 at cutoff 1; 2.340 at cutoff 0 |
+| Resonance decay | 2.45 dB/ms; 3.0 to 5.0 at full cutoff | 2.450; 3.858 at cutoff 1; 2.340 at cutoff 0 |
 | MEG | peak 10.0 V; peak to 1.0 V 0.18 s to 2.5 s; Accent 0.18 s; rest 0 V | 9.995 V; 0.178 s / 2.507 s; 0.179 s; 0 V |
 | VEG | 48 uA, below 1 % at 4.6 s | 48.04 uA, 4.607 s |
 | Note start, release | 5.3 ms; below 90 % 3.8..4.7 ms, below 10 % 9.8..10.7 ms | 5.79 ms (output 1 %); 3.92 ms; 10.02 ms |
@@ -171,8 +174,8 @@ was set to a measured value; all pass as written.
 | | SQR min / max; droop at 1 V | 5.33 +- 0.05 / 8.0..9.0 V; >= 0.3 V | 5.333 / 8.46..8.82; 0.456 | 5.333 / 8.46..8.82; 0.457 | 5.333 / 8.46..8.82; 0.457 |
 | AC-R-V-5.1 | ring period | 2.00 ms +- 3 % | 2.0000 | 1.99998 | 1.99998 |
 | AC-R-V-6.1 | ring at cutoff 0 / 1 | 220 / 2090 Hz +- 10 % | 232.0 / 2026.3 | 232.0 / 2026.5 | 232.0 / 2026.5 |
-| AC-R-V-6.2 | ring / I_f at envmod 1 | 63 Hz/uA +- 5 % | 62.71 | 62.77 | 62.76 |
-| AC-R-V-7.1 | decay at Calibration / cutoff 1 / cutoff 0 | 2.45 +- 0.5 / 3.0..5.0 / 1.6..2.6 dB/ms | 2.450 / 3.861 / 2.341 | 2.450 / 3.859 / 2.340 | 2.449 / 3.859 / 2.340 |
+| AC-R-V-6.2 | ring / I_f at envmod 1 | 63 Hz/uA +- 5 % | 62.70 | 62.77 | 62.76 |
+| AC-R-V-7.1 | decay at Calibration / cutoff 1 / cutoff 0 | 2.45 +- 0.5 / 3.0..5.0 / 1.6..2.6 dB/ms | 2.450 / 3.860 / 2.339 | 2.450 / 3.858 / 2.340 | 2.449 / 3.859 / 2.340 |
 | | 27 stability combinations; overshoot at resonance 0 | pass; < 1 dB | pass; 0 dB | pass; 0 dB | pass; 0 dB |
 | AC-R-V-8.1 | f3 / I_f | 6.81 Hz/uA +- 3 % | 6.811 | 6.812 (f3 51.79 Hz) | 6.812 |
 | | 64 -> 128 f3; 16 -> 32 f3 | 23.3 +- 1.0; 17.5 +- 1.0 dB | 23.64; 17.51 | 23.58; 17.51 | 23.43; 17.50 |
@@ -189,14 +192,14 @@ was set to a measured value; all pass as written.
 | | third accented peak above first (130 BPM); spread at accent 0 | >= 0.3 oct; <= 0.02 oct | 0.429; 0.0076 | 0.430; 0.0076 (plugin same) | 0.429; 0.0076 |
 | AC-R-V-16.1 | v3 corners filter / resonance branch | 71.6 / 156 Hz +- 3 % | 71.51 / 155.07 | 71.51 / 155.08 | 71.51 / 155.07 |
 | | resonance / filter branch at 2 kHz | 2.17 +- 10 % | 2.179 | 2.178 | 2.172 |
-| AC-R-V-17.1 | MIXOUT minimum; output peak; demo at volume 0 | 0.2 V +- 0.05; <= 1.8; <= 1e-6 | | 0.200 V; 0.797; 0 (plugin 0) | |
+| AC-R-V-17.1 | MIXOUT minimum; output peak; demo at volume 0 | 0.2 V +- 0.05; <= 1.8; <= 1e-6 | | 0.200 V; 0.798; 0 (plugin 0) | |
 | AC-R-V-18.1 | two demo renders; odd blocks vs 8192; host blocks > 8192 | bit-identical; <= 1e-6 | | identical; 0; 0 | |
 | AC-R-V-19.1 | every R-V check at 44.1 and 96 kHz | as each criterion | columns 44.1 and 96 kHz of this table | | |
 | AC-R-V-20.1 | output 100 ms after re-prepare | <= 1e-6 | | | 0 |
 
 Other measured criteria: AC-R-PAR-1.1 smoothed volume 5 ms after 0.2 -> 1 is 0.7069 (target 0.7057 +- 0.005),
 step ratio 0.998 (<= 3); AC-R-PAR-1.3 crossfade error below 0.001 mV; AC-N-1.1 192 kHz random blocks 0
-difference; AC-N-4.1 worst non-harmonic component -80.7 dB (limit -60 dB; f0 523.252 Hz); AC-N-10.1 finite,
+difference; AC-N-4.1 worst non-harmonic component -92.0 dB (limit -60 dB; f0 523.252 Hz); AC-N-10.1 finite,
 peak 0.250 (limit 2.0).
 
 ## 6. Decisions (DECISIONS.md)

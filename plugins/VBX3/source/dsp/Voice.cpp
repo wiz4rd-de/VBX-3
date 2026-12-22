@@ -43,16 +43,6 @@ inline double volumeGain(double rotation) noexcept
     return 100e3 * a / (47e3 + 50e3 * a * (1.0 - a)); // A.11
 }
 
-inline double fastTanh(double x) noexcept
-{
-    const double ax = std::abs(x);
-    if (ax > 19.0)
-        return x > 0.0 ? 1.0 : -1.0;
-    const double e = std::exp(2.0 * ax);
-    const double t = 1.0 - 2.0 / (e + 1.0);
-    return x < 0.0 ? -t : t;
-}
-
 std::array<double, 7> rotations(const VoiceParameters& p) noexcept
 {
     return { p.tuning, p.cutoff, p.resonance, p.envmod, p.decay, p.accent, p.volume };
@@ -248,15 +238,35 @@ VoiceOutput Voice::process(const ControlFrame& frame, const VoiceHooks* hooks, V
         if (holdVcfin)
             vcfin = hooks->vcfin;
 
-        double vin = inputDivider * hpInput.process(vcfin);
-        if (replaceVin)
-            vin = hooks->vin;
+        double vin = 0.0, inputPairCorrection = 0.0;
+        if (!holdVcfin && !replaceVin && oscillator.needsBandLimit(g > 0.0))
+        {
+            // Band-limiting behind the input pair's tanh (D-ALIAS-2, Oscillator.h). Around a saw
+            // reset and on the shaper's turn-on edge the pair gets the VCFIN without the polyBLEP,
+            // and the difference between the triangle-kernel average of its tanh and the tanh of
+            // that value is added to the pair's output. C17's state and the feedback voltage are
+            // taken as constant over the kernel (0.72 Hz, and one sample of the loop).
+            const double scale = inputDivider * hpInput.inv / (2.0 * VT);
+            const double c0 = -scale * hpInput.s - filter.feedbackVolts() / (2.0 * VT);
+            const double naive = (1.0 - g) * oscillator.naiveSaw() + g * oscillator.naiveSqr();
+            inputPairCorrection = oscillator.bandLimitedTanh(scale * (1.0 - g), scale * g, c0)
+                                  - fastTanh(scale * naive + c0);
+            vin = inputDivider * hpInput.peek(naive);
+            hpInput.commit(vcfin);
+        }
+        else
+        {
+            vin = inputDivider * hpInput.process(vcfin);
+            if (replaceVin)
+                vin = hooks->vin;
+        }
 
         const double frac = (k + 1) * invM;
         const double iF = std::exp(logIfPrevious + (logIf - logIfPrevious) * frac);
         const double iCtlK = iCtlPrevious + (iCtl - iCtlPrevious) * frac;
 
-        const auto f = filter.process(vin, iF, rho, trim.gRes, replaceVcfout, replaceVcfout ? hooks->vcfout : 0.0);
+        const auto f = filter.process(vin, iF, rho, trim.gRes, replaceVcfout, replaceVcfout ? hooks->vcfout : 0.0,
+                                      inputPairCorrection);
         filterStates = f.ladder + f.vcfout + f.resw;
 
         const double v3 = vcaWeightFilter * hpVca1.process(f.vcfout) + vcaWeightResonance * hpVca2.process(f.resw);

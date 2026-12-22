@@ -6,7 +6,7 @@
 // spreads energy around every harmonic, which the measurement would count as aliasing.
 //
 // This complements AC-N-4.1 (VoiceOutputTests.cpp), which checks the spec's own N-4 criterion
-// (strongest single spur, -60 dB). The template check sums all non-harmonic power instead.
+// (strongest single spur, -60 dB). The template check sums all non-harmonic power up to Nyquist instead.
 
 #include "../source/PluginProcessor.h"
 #include "../source/Parameters.h"
@@ -20,11 +20,12 @@ using namespace tmpl_test;
 
 namespace
 {
-/** VBX-3's own limit instead of the template default (-90 dB): measured -67.2 to -82.6 dB (square,
-    note 76, 44.1 kHz is the worst case), which meets the spec's N-4 (-60 dB, strongest spur). The
-    limit sits just below that, so it catches a regression in the anti-aliasing (a naive oscillator
-    reaches about -10 dB) without asking for more than the spec. DECISIONS.md D-ALIAS-1. */
-constexpr double vbx3AliasingLimitDb = -65.0;
+/** VBX-3's own limit instead of the template default (-90 dB). Measured: -105.9 dB (square, note 76,
+    44.1 kHz, the worst case) to -135.0 dB, with the band-limiting behind the filter's input pair
+    (DECISIONS.md D-ALIAS-2). The limit sits between that and what is left when a part of the
+    band-limiting is lost: -96 dB without the split of the shaper step at the saturation corner,
+    -68 dB without the turn-on edge, -72 dB (saw) without the input pair. DECISIONS.md D-ALIAS-1. */
+constexpr double vbx3AliasingLimitDb = -100.0;
 
 void setParameter(juce::AudioProcessor& processor, const juce::ParameterID& id, float normalised)
 {
@@ -59,8 +60,13 @@ juce::AudioProcessor::BusesLayout mainStereo()
 
 TEST_CASE("Template aliasing check: high MIDI notes do not alias", "[render][aliasing]")
 {
-    const auto sampleRate = GENERATE(44100.0, 48000.0);
-    const int note = GENERATE(52, 64, 76); // E3, E4 and the highest note VBX-3 plays (R-MIDI-1)
+    const auto sampleRate = GENERATE(44100.0, 48000.0, 96000.0);
+    // F3, E4 and the highest note VBX-3 plays (R-MIDI-1). The aliases of a note sit at the distance
+    // of the internal rate from its nearest harmonic, around every harmonic. For these notes that
+    // is 39.7 Hz or more at every rate, outside the bins the measurement counts as the harmonic. Note
+    // 52 (E3) is not used: at 192 kHz internal rate that distance is 8 Hz, so the check sees none
+    // of its aliases at 48 and 96 kHz.
+    const int note = GENERATE(53, 64, 76);
     const float waveform = GENERATE(0.0f, 1.0f); // saw, square
 
     VBX3AudioProcessor processor;

@@ -120,6 +120,7 @@ if(TEMPLATE_BUILD_TESTS)
         tests/VoiceEnvelopeTests.cpp
         tests/VoiceCalibrationTests.cpp
         tests/VoiceOutputTests.cpp
+        tests/VoiceOscillatorTests.cpp
         tests/VoicePluginTests.cpp)
 
     # Later slices (MIDI, outputs, edge cases, flows, editor).
